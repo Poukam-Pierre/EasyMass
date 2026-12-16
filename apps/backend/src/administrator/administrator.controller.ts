@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
   Param,
   Patch,
@@ -13,6 +12,7 @@ import { AuthenticatedRequest } from '../common/authenticated-request';
 import { resolveAdminForUser } from '../common/user.utils';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdministratorService } from './administrator.service';
+import { SetSleepingDto } from '../common/dto/set-sleeping.dto';
 
 @Controller('administrators')
 @Roles(UserRole.ADMIN)
@@ -60,8 +60,14 @@ export class AdministratorController {
     return this.administratorService.update(id, updateAdminDto);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.administratorService.remove(id);
+  // No DELETE: an administrator is put to sleep instead (see
+  // AdministratorService.setSleeping).
+  @Patch(':id/sleep')
+  sleep(
+    @Param('id') id: string,
+    @Body() input: SetSleepingDto,
+    @Request() request: AuthenticatedRequest
+  ) {
+    return this.administratorService.setSleeping(id, input.sleeping, request.user.id);
   }
 }

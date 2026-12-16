@@ -46,6 +46,14 @@ async function seedEasyMass() {
         create: { currency: 'XAF', platformFeePercentage: 0, platformFeeFixedAmount: 0 },
     });
 
+    // Checkout pricing rules (pricing spec defaults are the column
+    // defaults). Leaves settings an admin already changed untouched.
+    await prisma.pricingSettings.upsert({
+        where: { id: 1 },
+        update: {},
+        create: { id: 1 },
+    });
+
     // Create cities
     for (const city of cities) {
         await prisma.city.upsert({

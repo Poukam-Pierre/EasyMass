@@ -15,6 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { theme } from '@easy-messe/libs/theme';
+import { extractApiErrorKey } from '@easy-messe/libs/utils';
 import { ReactNode, useEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { toast } from 'react-toastify';
@@ -26,6 +27,8 @@ interface CityRow {
   city_name: string;
   country: string;
 }
+
+const DELETE_CITY_ERROR_KEYS = new Set(['cityInUse']);
 
 export default function Cities() {
   const { formatMessage } = useIntl();
@@ -91,8 +94,11 @@ export default function Cities() {
       toast.success(formatMessage({ id: 'saved' }));
       loadCities();
     } catch (error) {
+      const key = extractApiErrorKey(error, DELETE_CITY_ERROR_KEYS);
       toast.error(
-        apiErrorMessage(error, formatMessage({ id: 'genericErrorMsg' }))
+        key
+          ? formatMessage({ id: key }, { city: city.city_name })
+          : apiErrorMessage(error, formatMessage({ id: 'genericErrorMsg' }))
       );
     } finally {
       setDeletingCityId(null);

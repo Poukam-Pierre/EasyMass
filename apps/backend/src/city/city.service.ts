@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -25,7 +25,32 @@ export class CityService {
     });
   }
 
+  /** A city some parish is registered in can't be deleted — the parish
+   * would lose its location. Only unused cities (e.g. typos) can go. */
   async remove(city_id: string) {
-    return this.prismaService.city.delete({ where: { city_id } });
+    const parishesInCity = await this.prismaService.parish.count({
+      where: { city_id },
+    });
+    if (parishesInCity > 0) throw cityInUse();
+
+    try {
+      return await this.prismaService.city.delete({ where: { city_id } });
+    } catch (error) {
+      // A parish was added to this city between the count and the delete.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      ) {
+        throw cityInUse();
+      }
+      throw error;
+    }
   }
+}
+
+function cityInUse() {
+  return new ConflictException('cityInUse', {
+    cause: new Error(),
+    description: 'This city is used by at least one parish and cannot be deleted.',
+  });
 }

@@ -22,6 +22,7 @@ interface ParishDetailData {
     payoutBlocked: boolean;
     payoutNumber: string | null;
     city_id: string;
+    user: { email: string; emailVerifiedAt: string | null };
 }
 
 interface City { city_id: string; city_name: string }
@@ -304,7 +305,8 @@ function OverviewTab({ parish, onUpdated }: { parish: ParishDetailData; onUpdate
             if (payoutNumber !== (parish.payoutNumber ?? '')) {
                 await api.patch(`/parishes/${parish.parishId}/payout-method`, { payoutNumber });
             }
-            onUpdated({ ...data, payoutNumber });
+            // The PATCH reply has no linked user (email), so keep it from before.
+            onUpdated({ ...parish, ...data, payoutNumber });
             toast.success(formatMessage({ id: 'saved' }));
         } catch (error) {
             toast.error(apiErrorMessage(error, formatMessage({ id: 'genericErrorMsg' })));
@@ -327,6 +329,13 @@ function OverviewTab({ parish, onUpdated }: { parish: ParishDetailData; onUpdate
 
     return (
         <Box sx={{ display: 'grid', rowGap: 2, maxWidth: '480px' }}>
+            <TextField
+                label={formatMessage({ id: 'email' })}
+                size="small"
+                value={parish.user.email}
+                helperText={formatMessage({ id: parish.user.emailVerifiedAt ? 'parishLoginEmailHelp' : 'parishLoginEmailPendingHelp' })}
+                InputProps={{ readOnly: true }}
+            />
             <TextField label={formatMessage({ id: 'name' })} size="small" value={name} onChange={(e) => setName(e.target.value)} />
             <TextField label={formatMessage({ id: 'leadParishName' })} size="small" value={managerName} onChange={(e) => setManagerName(e.target.value)} />
             <TextField label={formatMessage({ id: 'phoneNumber' })} size="small" value={phone} onChange={(e) => setPhone(e.target.value)} />

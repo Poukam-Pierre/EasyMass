@@ -14,21 +14,21 @@ datasource db {
 /// or Administrator, and owns the login credentials and refresh tokens shared
 /// across all three account types.
 model User {
-  userId                  String             @id @default(cuid())
-  email                   String             @unique
+  userId                  String              @id @default(cuid())
+  email                   String              @unique
   password                String
-  role                    UserRole           @default(ADMIN)
+  role                    UserRole            @default(ADMIN)
   /// UI/document language preference — set via PATCH /auth/language. Only
   /// affects this app's own static wording (labels, headers, date
   /// formatting) — never applied to free-text user content like a mass
   /// intention, which is whatever language the person who wrote it chose.
-  language                Language           @default(EN)
+  language                Language            @default(EN)
   /// Null until the owner opens the emailed account-setup link and sets
   /// their own password — login is refused until then (see
   /// AccountSetupService). Existing accounts were backfilled as verified.
   emailVerifiedAt         DateTime?
-  createdAt               DateTime           @default(now())
-  updatedAt               DateTime           @updatedAt
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
   refreshTokens           RefreshToken[]
   accountSetupTokens      AccountSetupToken[]
   priest                  Priest?
@@ -38,6 +38,8 @@ model User {
   massPrices              MassPrice[]
   massPriceBands          MassPriceBand[]
   platformSettingsUpdates PlatformSettings[]
+  pricingSettingsUpdates  PricingSettings[]
+  cashoutFeeGridUpdates   CashoutFeeGrid[]
   createdTransactions     Transaction[]
 
   @@index([role], map: "idx_user_role")
@@ -111,6 +113,7 @@ model MassOrder {
   intension       String
   price           Float // Captured at the moment of order, to protect against later price changes.
   currency        Currency  @default(XAF) // Which currency `price` is denominated in.
+  parishAmount    Float? // XAF the parish is owed for this order, captured at checkout from the pricing rules in force (the Mass price for a local order, PricingSettings.intlParishAmount for an international one). Null on orders placed before it was recorded; those fall back to Mass.price.
   anonymous       Boolean   @default(false) // When true, this order's requester name is masked to "Unknown" wherever intentions are listed — independent of who paid (see Believer).
   believerId      String
   massId          String
@@ -139,6 +142,7 @@ model Priest {
   authNumber    String       @unique
   authCardImage String?
   available     Boolean      @default(false)
+  sleepingAt    DateTime? // Sleep mode: set when the priest is retired from the roster instead of being deleted (masses keep pointing at them). A sleeping priest is never available and can't be assigned to a mass. Null = awake.
   createdAt     DateTime     @default(now())
   createdMethod CreateMethod @default(PARISH)
   updatedAt     DateTime     @updatedAt
@@ -189,15 +193,16 @@ model Parish {
 /// admin's internal staff role (e.g. engineer vs admin), distinct from the
 /// account-type discriminator on User.role.
 model Administrator {
-  adminId   String   @id @default(cuid())
-  name      String
-  phone     String
-  role      Role
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  userId    String   @unique
-  user      User     @relation(fields: [userId], references: [userId], map: "fk_Administrator_User")
-  parish    Parish[]
+  adminId    String    @id @default(cuid())
+  name       String
+  phone      String
+  role       Role
+  sleepingAt DateTime? // Sleep mode: set instead of deleting the account (parishes it created keep pointing at it). A sleeping admin can't log in or refresh a session. Null = awake.
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  userId     String    @unique
+  user       User      @relation(fields: [userId], references: [userId], map: "fk_Administrator_User")
+  parish     Parish[]
 
   @@map("administrator")
 }
@@ -230,7 +235,28 @@ model PlatformSettings {
   @@map("platform_settings")
 }
 
-/// An active refresh token for a User's session.
+/// The checkout pricing rules of the "EasyMess pricing & simulation spec"
+/// (section 4). Exactly one row, id 1; PricingService reads it and the
+/// pure pricing engine (src/pricing/pricing-engine.ts) applies it.
+model PricingSettings {
+  id               Int      @id @default(1)
+  localFeePct      Float    @default(15) // % of the parish price, local (XAF) orders
+  localMinFee      Float    @default(150) // XAF, minimum local platform fee...
+  localMinFeeBelow Float    @default(2000) // ...applied when the parish price is below this, XAF
+  intlParishAmount Float    @default(5000) // XAF the parish receives for an international Mass
+  intlPriceEur     Float    @default(15)
+  intlPriceUsd     Float    @default(17)
+  intlCapEur       Float    @default(18) // ceiling intlPriceEur must not exceed
+  intlCapUsd       Float    @default(20) // ceiling intlPriceUsd must not exceed
+  minWithdrawal    Float    @default(10000) // XAF, smallest amount a parish may withdraw at once
+  updatedAt        DateTime @updatedAt
+  updatedByUserId  String?
+  updatedByUser    User?    @relation(fields: [updatedByUserId], references: [userId], map: "fk_PricingSettings_User")
+
+  @@index([updatedByUserId], map: "fk_PricingSettings_User_idx")
+  @@map("pricing_settings")
+}
+
 /// One-time emailed link that lets the owner choose their own password:
 /// SETUP for a newly created account (also verifies its email), RESET for a
 /// forgotten password. Only the SHA-256 of the token is stored — the raw
@@ -254,6 +280,7 @@ enum AccountTokenPurpose {
   RESET @map("reset")
 }
 
+/// An active refresh token for a User's session.
 model RefreshToken {
   id           String   @id
   refreshToken String   @unique

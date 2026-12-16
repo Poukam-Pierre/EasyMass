@@ -18,7 +18,7 @@ import { Roles } from '../auth/decorator/roles.decorator';
 import { AuthenticatedRequest } from '../common/authenticated-request';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { PreviewCheckoutDto } from './dto/preview-checkout.dto';
-import { WithdrawMoneyDto } from './dto/withdraw-money.dto';
+import { WithdrawMoneyDto, WithdrawQuoteDto } from './dto/withdraw-money.dto';
 
 @Controller('payment')
 export class PaymentController {
@@ -131,6 +131,22 @@ export class PaymentController {
       'Content-Disposition': `inline; filename="invoice-${reference}.pdf"`,
     });
     res.send(pdf);
+  }
+
+  /** What a withdrawal would send, for the parish's Withdraw dialog:
+   * the amount plus the cash-out fee the platform pays. */
+  @Get('/withdraw/quote')
+  @Roles(UserRole.PARISH)
+  async quoteWithdrawal(
+    @Request() request: AuthenticatedRequest,
+    @Query() { amount }: WithdrawQuoteDto
+  ) {
+    // The global ValidationPipe validates a converted copy but passes the
+    // raw query string on, so convert here too.
+    const value = Number(amount);
+    const { send, cashoutFee, operator, minWithdrawal, maxWithdrawal, problem } =
+      await this.paymentService.previewWithdrawal(request.user, value);
+    return { amount: value, send, cashoutFee, operator, minWithdrawal, maxWithdrawal, problem };
   }
 
   @Post('/withdraw')

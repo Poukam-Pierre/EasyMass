@@ -65,6 +65,9 @@ export const website = {
   requestList: 'Request List',
   souscribe: 'Pay Out',
   massRequest: 'Mass Requests',
+  upcomingMassRequests: 'Upcoming',
+  pastMassRequests: 'Past',
+  noPastMassRequest: 'No past mass request.',
   billing: 'Total billing',
   applicant: 'Requester',
   amount: 'Amount',
@@ -229,9 +232,39 @@ export const website = {
   role: 'Role',
   authNumber: 'License number',
   createAdministrator: 'Create administrator',
-  cannotDeleteSelf: 'You cannot delete your own account.',
+  // Sleep mode: records are never deleted, they are put to sleep.
+  sleepingLabel: 'Asleep',
+  putToSleep: 'Put to sleep',
+  wakeUp: 'Wake up',
+  putToSleepDone: 'Put to sleep. Nothing was deleted.',
+  wokenUpDone: 'Woken up.',
+  parishSleepConfirm:
+    'Put {name} to sleep? Believers will no longer see it and it will not be able to withdraw money. Nothing is deleted and you can wake it up at any time.',
+  parishSleepBalanceWarning:
+    'Its balance of {balance} will stay blocked until it is woken up.',
+  parishSleepPaidMassesWarning:
+    '{count, plural, one {# mass already paid for by believers still has to be celebrated.} other {# masses already paid for by believers still have to be celebrated.}}',
+  parishWakeConfirm:
+    'Wake {name} up? Believers will see it again and it will be able to withdraw money.',
+  priestSleepConfirm:
+    'Put {name} to sleep? They will no longer be available or assignable to a mass. Nothing is deleted.',
+  priestSleepMassesWarning:
+    '{count, plural, one {They are still assigned to # mass to come.} other {They are still assigned to # masses to come.}}',
+  priestWakeConfirm:
+    'Wake {name} up? Mark them as available again when they are ready.',
+  adminSleepConfirm:
+    'Put {name} to sleep? They will no longer be able to log in. Nothing is deleted.',
+  adminWakeConfirm: 'Wake {name} up? They will be able to log in again.',
+  cannotSleepSelf: 'You cannot put your own account to sleep.',
+  lastAwakeAdmin: 'At least one administrator must stay awake.',
+  priestSleeping: 'This priest is asleep. Wake them up first.',
+  accountSleeping:
+    'This account is asleep. Ask an administrator to wake it up.',
+  parishNotTakingOrders:
+    'This parish is no longer taking orders. Remove its masses from your cart.',
   you: 'You',
   saved: 'Saved successfully.',
+  cityInUse: "{city} can't be deleted: a parish uses it.",
   processing: 'Processing...',
   loading: 'Loading...',
   noDataYet: 'No data yet.',
@@ -250,8 +283,8 @@ export const website = {
     'Priests are created from the parish workspace. You can edit or remove a record here.',
   parishBlocked: 'Parish blocked',
   parishUnblocked: 'Parish unblocked',
-  parishBlockedTooltip: 'This parish is blocked. Click to unblock.',
-  parishActiveTooltip: 'This parish is active. Click to block.',
+  parishBlockedTooltip: 'This parish is blocked.',
+  parishActiveTooltip: 'This parish is active.',
   payoutBlockToggleTooltip: "Block or unblock this parish's payouts.",
   parishCreatedSuccess:
     'Parish created. An email was sent so they can set up their account.',
@@ -285,6 +318,8 @@ export const website = {
   setupEmailResent: 'Setup email sent.',
   accountAlreadyActive: 'This account has already been set up.',
   pendingSetup: 'Pending setup',
+  parishLoginEmailHelp: 'Login email. It cannot be changed here.',
+  parishLoginEmailPendingHelp: 'Login email. Pending setup: the parish has not activated its account yet.',
   resetRequestHint:
     'Enter the email address of your account. We will send you a link to choose a new password.',
   resetEmailSentTitle: 'Check your inbox',
@@ -304,7 +339,6 @@ export const website = {
   retry: 'Try again',
   totalParishIncome: 'Total parish income',
   platformFeeRevenue: 'Platform fee revenue',
-  payoutFeesPaid: 'Payout fees paid',
   totalWithdrawn: 'Total withdrawn',
   totalParishes: 'Total parishes',
   activeParishes: 'Active parishes',
@@ -360,6 +394,58 @@ export const website = {
   platformFeeNotConfiguredForCurrency:
     'No platform fee is configured for this currency yet.',
   massPricing: 'Mass Pricing',
+  pricingLocalTitle: 'Local orders (paid in XAF by mobile money)',
+  pricingLocalHelp:
+    'The buyer pays the parish price plus the platform fee. The parish receives its price in full.',
+  pricingLocalExample: '{price} + {fee} = {total}',
+  pricingIntlTitle: 'International orders (paid in EUR or USD by PayPal)',
+  pricingIntlHelp:
+    'The buyer pays a fixed price, whatever the parish, and the parish receives a fixed amount.',
+  localFeePctLabel: 'Platform fee (% of the parish price)',
+  localMinFeeLabel: 'Minimum platform fee (XAF)',
+  localMinFeeBelowLabel: 'Minimum fee applies below this parish price (XAF)',
+  intlPriceEurLabel: 'Buyer price (EUR)',
+  intlPriceUsdLabel: 'Buyer price (USD)',
+  intlParishAmountLabel: 'Amount paid to the parish (XAF)',
+  intlCapEurLabel: 'Highest allowed buyer price (EUR)',
+  intlCapUsdLabel: 'Highest allowed buyer price (USD)',
+  priceAboveCap: 'Must not exceed the highest allowed price.',
+  invalidPricingSettings: 'These pricing settings are not valid.',
+  internationalOrders: 'International orders',
+  internationalOrdersLine:
+    'Buyers abroad pay {eur} or {usd}. The parish receives {parishAmount}.',
+  fromAbroad: 'From abroad: {eur} · {usd}',
+  pricingWithdrawalsTitle: 'Parish withdrawals',
+  pricingWithdrawalsHelp:
+    "EasyMesse pays the parish's mobile-money cash-out fee: each withdrawal sends the amount plus the fee from the grids below, so the parish keeps the full amount after cashing out.",
+  minWithdrawalLabel: 'Smallest withdrawal (XAF)',
+  cashoutGridsTitle: 'Mobile-money cash-out fees',
+  cashoutGridsHelp:
+    'Fee = % of the amount cashed out + fixed amount, rounded up. Bands must follow each other with no gap. Update them when MTN or Orange change their prices.',
+  cashoutBand_from: 'From (XAF)',
+  cashoutBand_to: 'To (XAF)',
+  cashoutBand_pct: 'Fee (%)',
+  cashoutBand_fixed: 'Fixed fee (XAF)',
+  cashoutGridExample: 'Cashing out {amount} costs {fee}.',
+  cashoutGridMax: 'Largest withdrawal at once: {max}.',
+  cashoutAddBand: 'Add band',
+  invalidCashoutGrid:
+    'This grid is not valid: check that the bands follow each other with no gap.',
+  withdrawalDetailsTitle: 'Withdrawal details',
+  withdrawalDetailsShow: 'Show withdrawal details',
+  withdrawalReceived: 'Parish received',
+  withdrawalSent: 'Sent to the parish number',
+  withdrawalCashoutFee: 'Cash-out fee (paid by EasyMesse)',
+  withdrawalTransferFee: 'Transfer fee (paid by EasyMesse)',
+  withdrawalPlatformCost: 'Total cost to EasyMesse',
+  withdrawalBelowMinimum: 'This amount is below the smallest withdrawal.',
+  withdrawalAboveMaximum:
+    'This amount is above the largest withdrawal at once.',
+  withdrawalMinimumHint: 'The smallest withdrawal is {min}.',
+  withdrawalMaximumHint:
+    'The largest withdrawal at once is {max}. Make several withdrawals.',
+  withdrawalQuote:
+    'You will have {amount} in cash. EasyMesse sends {send} to your {operator} number and pays the {fee} withdrawal fee.',
   priceBands: 'Price bands',
   priceBandsHelp:
     "A price band gives every mass whose XAF price falls in a range the same price in another currency, so you don't have to set one for each mass individually. A mass with its own price (set on the mass itself) always uses that instead.",
@@ -385,7 +471,8 @@ export const website = {
   oneYear: '1 year',
   recurrenceCountHint:
     '{count, plural, one {# mass} other {# masses}} will be created, the first on the chosen date.',
-  massesCreated: '{created, plural, one {# mass created.} other {# masses created.}}',
+  massesCreated:
+    '{created, plural, one {# mass created.} other {# masses created.}}',
   massesCreatedWithSkipped:
     '{created, plural, one {# mass created} other {# masses created}}; {skipped, plural, one {# date already had a mass} other {# dates already had a mass}}.',
   allMassesAlreadyExist:
