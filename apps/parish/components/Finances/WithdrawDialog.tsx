@@ -39,10 +39,10 @@ interface WithdrawalQuote {
     amount: number;
     send: number | null;
     cashoutFee: number | null;
-    operator: 'MTN' | 'ORANGE';
+    operator: 'MTN' | 'ORANGE' | null;
     minWithdrawal: number;
-    maxWithdrawal: number;
-    problem: 'withdrawalBelowMinimum' | 'withdrawalAboveMaximum' | null;
+    maxWithdrawal: number | null;
+    problem: 'withdrawalBlocked' | 'withdrawalBelowMinimum' | 'withdrawalAboveMaximum' | null;
 }
 
 const INCORRECT_PASSWORD_MESSAGE = 'Incorrect password.';
@@ -101,10 +101,12 @@ export default function WithdrawDialog({ isOpen, handleClose, onWithdrawn }: Wit
 
     const xaf = (amount: number) => formatNumber(amount, { style: 'currency', currency: 'xaf', maximumFractionDigits: 0 })
     const quoteText = !quote ? null
+        : quote.problem === 'withdrawalBlocked'
+            ? formatMessage({ id: 'withdrawalBlocked' })
         : quote.problem === 'withdrawalBelowMinimum'
             ? formatMessage({ id: 'withdrawalMinimumHint' }, { min: xaf(quote.minWithdrawal) })
             : quote.problem === 'withdrawalAboveMaximum'
-                ? formatMessage({ id: 'withdrawalMaximumHint' }, { max: xaf(quote.maxWithdrawal) })
+                ? formatMessage({ id: 'withdrawalMaximumHint' }, { max: xaf(quote.maxWithdrawal as number) })
                 : formatMessage({ id: 'withdrawalQuote' }, {
                     amount: xaf(quote.amount),
                     send: xaf(quote.send as number),

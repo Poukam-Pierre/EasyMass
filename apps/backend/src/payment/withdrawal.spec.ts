@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import {
   DEFAULT_CASHOUT_GRIDS,
   DEFAULT_PRICING_CONFIG,
@@ -120,6 +120,27 @@ describe('parish withdrawal pays the cash-out fee', () => {
       send: 50_612,
       cashoutFee: 612,
       problem: null,
+    });
+  });
+
+  it('tells a blocked (or sleeping) parish first, in the quote and on submit', async () => {
+    currentParish = { ...parish(MTN_NUMBER), payoutBlocked: true };
+    // Even for an amount below the minimum, the block is what it hears.
+    await expect(service.previewWithdrawal(user, 5_000)).resolves.toMatchObject({
+      send: null,
+      problem: 'withdrawalBlocked',
+    });
+    await expect(service.withdrawMoney(user, 5_000, 'pw')).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.withdrawMoney(user, 20_000, 'pw')).rejects.toMatchObject({
+      message: 'withdrawalBlocked',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('a blocked parish without a payout number still hears about the block', async () => {
+    currentParish = { parishId: 'p1', payoutNumber: null, payoutBlocked: true };
+    await expect(service.previewWithdrawal(user, 20_000)).resolves.toMatchObject({
+      problem: 'withdrawalBlocked',
     });
   });
 });

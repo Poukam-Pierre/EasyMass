@@ -1048,6 +1048,22 @@ export class PaymentService {
    */
   async previewWithdrawal(requestUser: { id: string }, amount: number) {
     const parish = await resolveParishForUser(this.prismaService, requestUser.id);
+    // Checked first: a blocked (or sleeping) parish can't withdraw at all,
+    // so it must hear that before any amount or payout-number problem.
+    if (parish.payoutBlocked) {
+      const cfg = await this.pricingService.getConfig();
+      return {
+        parish,
+        channel: null,
+        operator: null,
+        amount,
+        send: null,
+        cashoutFee: null,
+        minWithdrawal: cfg.minWithdrawal,
+        maxWithdrawal: null,
+        problem: 'withdrawalBlocked' as const,
+      };
+    }
     if (!parish.payoutNumber) {
       throw new BadRequestException('withdrawalNoPayoutNumber', {
         cause: new Error(),
@@ -1063,9 +1079,9 @@ export class PaymentService {
     const grossUp = amount >= cfg.minWithdrawal ? cashoutGrossUp(amount, bands) : null;
     const problem =
       amount < cfg.minWithdrawal
-        ? 'withdrawalBelowMinimum'
+        ? ('withdrawalBelowMinimum' as const)
         : !grossUp
-          ? 'withdrawalAboveMaximum'
+          ? ('withdrawalAboveMaximum' as const)
           : null;
     return {
       parish,
@@ -1092,6 +1108,12 @@ export class PaymentService {
     await verifyCurrentPassword(this.prismaService, requestUser.id, password);
 
     const quote = await this.previewWithdrawal(requestUser, amount);
+    if (quote.problem === 'withdrawalBlocked') {
+      throw new ForbiddenException('withdrawalBlocked', {
+        cause: new Error(),
+        description: 'Payouts are currently blocked for this parish.',
+      });
+    }
     if (quote.problem) {
       throw new BadRequestException(quote.problem, {
         cause: new Error(),
@@ -1101,16 +1123,12 @@ export class PaymentService {
             : `The largest withdrawal is ${quote.maxWithdrawal} XAF at once; make several.`,
       });
     }
-    const { parish, channel, operator } = quote;
+    const { parish } = quote;
+    // Set whenever there is no problem (see previewWithdrawal).
+    const channel = quote.channel as string;
+    const operator = quote.operator as MobileOperator;
     const send = quote.send as number;
     const cashoutFee = quote.cashoutFee as number;
-
-    if (parish.payoutBlocked) {
-      throw new ForbiddenException('withdrawalBlocked', {
-        cause: new Error(),
-        description: 'Payouts are currently blocked for this parish.',
-      });
-    }
 
     const currentBalance = await this.transactionsService.getCurrentBalance(
       this.prismaService,
