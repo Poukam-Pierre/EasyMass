@@ -7,8 +7,7 @@ import { PaypalService } from './paypal.service';
 import { BelieverModule } from '../believer/believer.module';
 import { MassModule } from '../mass/mass.module';
 import { PrismaModule } from '../prisma/prisma.module';
-import { PlatformSettingsModule } from '../platform-settings/platform-settings.module';
-import { MassPriceModule } from '../mass-price/mass-price.module';
+import { PricingModule } from '../pricing/pricing.module';
 import { CurrencyConversionModule } from '../currency-conversion/currency-conversion.module';
 import { SmsModule } from '../sms/sms.module';
 import { MailModule } from '../mail/mail.module';
@@ -21,8 +20,7 @@ import { PdfModule } from '../pdf/pdf.module';
     BelieverModule,
     MassModule,
     PrismaModule,
-    PlatformSettingsModule,
-    MassPriceModule,
+    PricingModule,
     CurrencyConversionModule,
     SmsModule,
     MailModule,

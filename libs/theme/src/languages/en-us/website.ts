@@ -393,6 +393,51 @@ export const website = {
   platformFeeNotConfiguredForCurrency:
     'No platform fee is configured for this currency yet.',
   massPricing: 'Mass Pricing',
+  pricingLocalTitle: 'Local orders (paid in XAF by mobile money)',
+  pricingLocalHelp:
+    'The buyer pays the parish price plus the platform fee. The parish receives its price in full.',
+  pricingLocalExample: '{price} + {fee} = {total}',
+  pricingIntlTitle: 'International orders (paid in EUR or USD by PayPal)',
+  pricingIntlHelp:
+    'The buyer pays a fixed price, whatever the parish, and the parish receives a fixed amount.',
+  localFeePctLabel: 'Platform fee (% of the parish price)',
+  localMinFeeLabel: 'Minimum platform fee (XAF)',
+  localMinFeeBelowLabel: 'Minimum fee applies below this parish price (XAF)',
+  intlPriceEurLabel: 'Buyer price (EUR)',
+  intlPriceUsdLabel: 'Buyer price (USD)',
+  intlParishAmountLabel: 'Amount paid to the parish (XAF)',
+  intlCapEurLabel: 'Highest allowed buyer price (EUR)',
+  intlCapUsdLabel: 'Highest allowed buyer price (USD)',
+  priceAboveCap: 'Must not exceed the highest allowed price.',
+  invalidPricingSettings: 'These pricing settings are not valid.',
+  internationalOrders: 'International orders',
+  internationalOrdersLine:
+    'Buyers abroad pay {eur} or {usd}. The parish receives {parishAmount}.',
+  fromAbroad: 'From abroad: {eur} · {usd}',
+  pricingWithdrawalsTitle: 'Parish withdrawals',
+  pricingWithdrawalsHelp:
+    "EasyMesse pays the parish's mobile-money cash-out fee: each withdrawal sends the amount plus the fee from the grids below, so the parish keeps the full amount after cashing out.",
+  minWithdrawalLabel: 'Smallest withdrawal (XAF)',
+  cashoutGridsTitle: 'Mobile-money cash-out fees',
+  cashoutGridsHelp:
+    'Fee = % of the amount cashed out + fixed amount, rounded up. Bands must follow each other with no gap. Update them when MTN or Orange change their prices.',
+  cashoutBand_from: 'From (XAF)',
+  cashoutBand_to: 'To (XAF)',
+  cashoutBand_pct: 'Fee (%)',
+  cashoutBand_fixed: 'Fixed fee (XAF)',
+  cashoutGridExample: 'Cashing out {amount} costs {fee}.',
+  cashoutGridMax: 'Largest withdrawal at once: {max}.',
+  cashoutAddBand: 'Add band',
+  invalidCashoutGrid:
+    'This grid is not valid: check that the bands follow each other with no gap.',
+  withdrawalBelowMinimum: 'This amount is below the smallest withdrawal.',
+  withdrawalAboveMaximum:
+    'This amount is above the largest withdrawal at once.',
+  withdrawalMinimumHint: 'The smallest withdrawal is {min}.',
+  withdrawalMaximumHint:
+    'The largest withdrawal at once is {max}. Make several withdrawals.',
+  withdrawalQuote:
+    'You will have {amount} in cash. EasyMesse sends {send} to your {operator} number and pays the {fee} withdrawal fee.',
   priceBands: 'Price bands',
   priceBandsHelp:
     "A price band gives every mass whose XAF price falls in a range the same price in another currency, so you don't have to set one for each mass individually. A mass with its own price (set on the mass itself) always uses that instead.",

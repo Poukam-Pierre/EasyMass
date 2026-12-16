@@ -379,6 +379,51 @@ export const website = {
   platformFeeNotConfiguredForCurrency:
     "Aucun frais de plateforme n'est configuré pour cette devise.",
   massPricing: 'Tarification des messes',
+  pricingLocalTitle: 'Commandes locales (payées en XAF par mobile money)',
+  pricingLocalHelp:
+    'Le fidèle paie le prix de la paroisse plus les frais de plateforme. La paroisse reçoit son prix en entier.',
+  pricingLocalExample: '{price} + {fee} = {total}',
+  pricingIntlTitle:
+    'Commandes internationales (payées en EUR ou USD par PayPal)',
+  pricingIntlHelp:
+    'Le fidèle paie un prix fixe, quelle que soit la paroisse, et la paroisse reçoit un montant fixe.',
+  localFeePctLabel: 'Frais de plateforme (% du prix de la paroisse)',
+  localMinFeeLabel: 'Frais de plateforme minimum (XAF)',
+  localMinFeeBelowLabel: 'Minimum appliqué sous ce prix de paroisse (XAF)',
+  intlPriceEurLabel: 'Prix payé (EUR)',
+  intlPriceUsdLabel: 'Prix payé (USD)',
+  intlParishAmountLabel: 'Montant versé à la paroisse (XAF)',
+  intlCapEurLabel: 'Prix maximum autorisé (EUR)',
+  intlCapUsdLabel: 'Prix maximum autorisé (USD)',
+  priceAboveCap: 'Ne doit pas dépasser le prix maximum autorisé.',
+  invalidPricingSettings: 'Ces paramètres de prix ne sont pas valides.',
+  internationalOrders: 'Commandes internationales',
+  internationalOrdersLine:
+    "Depuis l'étranger, le fidèle paie {eur} ou {usd}. La paroisse reçoit {parishAmount}.",
+  fromAbroad: "Depuis l'étranger : {eur} · {usd}",
+  pricingWithdrawalsTitle: 'Retraits des paroisses',
+  pricingWithdrawalsHelp:
+    'EasyMesse paie les frais de retrait mobile money de la paroisse : chaque retrait envoie le montant plus les frais des grilles ci-dessous, pour que la paroisse garde le montant entier après le retrait en espèces.',
+  minWithdrawalLabel: 'Retrait minimum (XAF)',
+  cashoutGridsTitle: 'Frais de retrait mobile money',
+  cashoutGridsHelp:
+    'Frais = % du montant retiré + montant fixe, arrondis au franc supérieur. Les tranches doivent se suivre sans trou. Mettez-les à jour quand MTN ou Orange changent leurs tarifs.',
+  cashoutBand_from: 'De (XAF)',
+  cashoutBand_to: 'À (XAF)',
+  cashoutBand_pct: 'Frais (%)',
+  cashoutBand_fixed: 'Frais fixes (XAF)',
+  cashoutGridExample: 'Retirer {amount} coûte {fee}.',
+  cashoutGridMax: 'Retrait maximum en une fois : {max}.',
+  cashoutAddBand: 'Ajouter une tranche',
+  invalidCashoutGrid:
+    "Cette grille n'est pas valide : vérifiez que les tranches se suivent sans trou.",
+  withdrawalBelowMinimum: 'Ce montant est inférieur au retrait minimum.',
+  withdrawalAboveMaximum: 'Ce montant dépasse le retrait maximum en une fois.',
+  withdrawalMinimumHint: 'Le retrait minimum est de {min}.',
+  withdrawalMaximumHint:
+    'Le retrait maximum en une fois est de {max}. Faites plusieurs retraits.',
+  withdrawalQuote:
+    'Vous aurez {amount} en espèces. EasyMesse envoie {send} sur votre numéro {operator} et paie les {fee} de frais de retrait.',
   priceBands: 'Tranches de prix',
   priceBandsHelp:
     "Une tranche de prix applique le même prix, dans une autre devise, à toute messe dont le prix en XAF se situe dans un intervalle donné — plus besoin de fixer un prix messe par messe. Une messe ayant son propre prix (défini sur la messe elle-même) utilise toujours celui-ci en priorité.",

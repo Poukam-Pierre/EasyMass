@@ -2,6 +2,7 @@ import axios from "axios";
 import { Box, Button, Dialog, TextField, Typography } from "@mui/material";
 import { PasswordConfirmField } from "@easy-messe/shared-ui";
 import { useFormik } from "formik";
+import { useEffect, useState } from "react";
 import { IntlShape, useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import * as yup from 'yup';
@@ -27,7 +28,22 @@ const WITHDRAWAL_ERROR_KEYS = new Set([
     'withdrawalInsufficientBalance',
     'withdrawalNotAccepted',
     'withdrawalFailed',
+    'withdrawalBelowMinimum',
+    'withdrawalAboveMaximum',
 ]);
+
+/** GET /payment/withdraw/quote: what a withdrawal sends. The platform
+ * pays the mobile-money cash-out fee on top, so the parish keeps the full
+ * amount after cashing out. */
+interface WithdrawalQuote {
+    amount: number;
+    send: number | null;
+    cashoutFee: number | null;
+    operator: 'MTN' | 'ORANGE';
+    minWithdrawal: number;
+    maxWithdrawal: number;
+    problem: 'withdrawalBelowMinimum' | 'withdrawalAboveMaximum' | null;
+}
 
 const INCORRECT_PASSWORD_MESSAGE = 'Incorrect password.';
 
@@ -43,12 +59,13 @@ function getWithdrawErrorMessage(error: unknown, formatMessage: IntlShape['forma
 }
 
 export default function WithdrawDialog({ isOpen, handleClose, onWithdrawn }: WithdrawDialogProps) {
-    const { formatMessage } = useIntl()
+    const { formatMessage, formatNumber } = useIntl()
+    const [quote, setQuote] = useState<WithdrawalQuote | null>(null)
 
     const { handleChange, handleSubmit, errors, touched, values, isSubmitting, resetForm } = useFormik({
         initialValues: { amount: '', password: '' },
         validationSchema: yup.object().shape({
-            amount: yup.number().min(1, formatMessage({ id: 'numberChecked' })).required(formatMessage({ id: 'numberChecked' })),
+            amount: yup.number().integer(formatMessage({ id: 'numberChecked' })).min(1, formatMessage({ id: 'numberChecked' })).required(formatMessage({ id: 'numberChecked' })),
             password: yup.string().required(formatMessage({ id: 'passwordWarningMsg' })),
         }),
         onSubmit: async (formValues) => {
@@ -67,6 +84,34 @@ export default function WithdrawDialog({ isOpen, handleClose, onWithdrawn }: Wit
         },
     });
 
+    // Re-quoted shortly after the amount stops changing; a reply for an
+    // amount that has since changed is dropped.
+    useEffect(() => {
+        setQuote(null)
+        const amount = Number(values.amount)
+        if (!isOpen || !Number.isInteger(amount) || amount < 1) return
+        let stale = false
+        const timer = setTimeout(() => {
+            api.get('/payment/withdraw/quote', { params: { amount } })
+                .then(({ data }) => { if (!stale) setQuote(data) })
+                .catch(() => undefined)
+        }, 400)
+        return () => { stale = true; clearTimeout(timer) }
+    }, [values.amount, isOpen])
+
+    const xaf = (amount: number) => formatNumber(amount, { style: 'currency', currency: 'xaf', maximumFractionDigits: 0 })
+    const quoteText = !quote ? null
+        : quote.problem === 'withdrawalBelowMinimum'
+            ? formatMessage({ id: 'withdrawalMinimumHint' }, { min: xaf(quote.minWithdrawal) })
+            : quote.problem === 'withdrawalAboveMaximum'
+                ? formatMessage({ id: 'withdrawalMaximumHint' }, { max: xaf(quote.maxWithdrawal) })
+                : formatMessage({ id: 'withdrawalQuote' }, {
+                    amount: xaf(quote.amount),
+                    send: xaf(quote.send as number),
+                    fee: xaf(quote.cashoutFee as number),
+                    operator: quote.operator === 'MTN' ? 'MTN MoMo' : 'Orange Money',
+                })
+
     if (!isOpen) return null
 
     return (
@@ -84,6 +129,14 @@ export default function WithdrawDialog({ isOpen, handleClose, onWithdrawn }: Wit
                     error={!!(errors.amount && touched.amount)}
                     helperText={touched.amount && errors.amount}
                 />
+                {quoteText && (
+                    <Typography
+                        variant="body2"
+                        sx={{ maxWidth: '440px', color: quote?.problem ? 'var(--error)' : 'var(--body)' }}
+                    >
+                        {quoteText}
+                    </Typography>
+                )}
                 <PasswordConfirmField
                     value={values.password} onChange={handleChange}
                     error={errors.password} touched={touched.password}
@@ -91,7 +144,7 @@ export default function WithdrawDialog({ isOpen, handleClose, onWithdrawn }: Wit
                 />
                 <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: '20px', marginTop: '10px' }}>
                     <Button variant="outlined" type="button" onClick={() => { resetForm(); handleClose(); }}>{formatMessage({ id: 'cancel' })}</Button>
-                    <Button variant="contained" type="submit" disabled={isSubmitting}>
+                    <Button variant="contained" type="submit" disabled={isSubmitting || !!quote?.problem}>
                         {formatMessage({ id: isSubmitting ? 'processing' : 'withdrawal' })}
                     </Button>
                 </Box>

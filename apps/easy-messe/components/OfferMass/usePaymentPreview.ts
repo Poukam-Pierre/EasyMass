@@ -12,6 +12,7 @@ export interface PaymentPreview {
 const KNOWN_PREVIEW_ERROR_KEYS = new Set([
     'priceNotAvailableInCurrency',
     'platformFeeNotConfiguredForCurrency',
+    'parishNotTakingOrders',
 ])
 
 /**
