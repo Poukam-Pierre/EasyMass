@@ -57,7 +57,10 @@ function WithdrawalDetails({ received, fees }: { received: number; fees: Withdra
         { label: 'withdrawalReceived', value: received },
         { label: 'withdrawalSent', value: fees.sent },
         { label: 'withdrawalCashoutFee', value: fees.cashoutFee },
-        { label: 'withdrawalPlatformCost', value: fees.cashoutFee, bold: true },
+        { label: 'withdrawalTransferFee', value: fees.transferFee },
+        // Everything this withdrawal cost the platform: the operator's
+        // cash-out fee and NotchPay's transfer fee.
+        { label: 'withdrawalPlatformCost', value: fees.cashoutFee + fees.transferFee, bold: true },
     ]
 
     return (

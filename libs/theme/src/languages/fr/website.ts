@@ -438,6 +438,7 @@ export const website = {
   withdrawalReceived: 'Reçu par la paroisse',
   withdrawalSent: 'Envoyé au numéro de la paroisse',
   withdrawalCashoutFee: 'Frais de retrait espèces (payés par EasyMesse)',
+  withdrawalTransferFee: 'Frais de transfert (payés par EasyMesse)',
   withdrawalPlatformCost: 'Coût total pour EasyMesse',
   withdrawalBelowMinimum: 'Ce montant est inférieur au retrait minimum.',
   withdrawalAboveMaximum: 'Ce montant dépasse le retrait maximum en une fois.',

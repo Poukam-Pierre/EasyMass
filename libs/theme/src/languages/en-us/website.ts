@@ -436,6 +436,7 @@ export const website = {
   withdrawalReceived: 'Parish received',
   withdrawalSent: 'Sent to the parish number',
   withdrawalCashoutFee: 'Cash-out fee (paid by EasyMesse)',
+  withdrawalTransferFee: 'Transfer fee (paid by EasyMesse)',
   withdrawalPlatformCost: 'Total cost to EasyMesse',
   withdrawalBelowMinimum: 'This amount is below the smallest withdrawal.',
   withdrawalAboveMaximum:
