@@ -188,6 +188,12 @@ export class ParishService {
    * parish can still log in and read its history.
    */
   async setSleeping(parishId: string, sleeping: boolean) {
+    const parish = await this.prismaService.parish.findUnique({
+      where: { parishId },
+      select: { parishId: true },
+    });
+    if (!parish) throw new NotFoundException('Parish not found.');
+
     return this.prismaService.parish.update({
       where: { parishId },
       data: { isBlocked: sleeping, payoutBlocked: sleeping },
