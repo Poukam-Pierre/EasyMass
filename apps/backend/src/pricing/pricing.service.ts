@@ -46,13 +46,23 @@ export class PricingService implements OnModuleInit {
   }
 
   /** The settings row, created with the spec's defaults if missing (the
-   * migration inserts it; this covers a database built another way). */
+   * migration inserts it; this covers a database built another way).
+   * A plain read otherwise: this runs on every checkout and withdrawal
+   * quote, and must neither write nor lock the row. */
   async getSettings(): Promise<PricingSettings> {
-    return this.prismaService.pricingSettings.upsert({
+    const row = await this.prismaService.pricingSettings.findUnique({
       where: { id: 1 },
-      create: { id: 1 },
-      update: {},
     });
+    // upsert (not create) only when missing, so two first reads at the
+    // same time can't both try to insert it.
+    return (
+      row ??
+      this.prismaService.pricingSettings.upsert({
+        where: { id: 1 },
+        create: { id: 1 },
+        update: {},
+      })
+    );
   }
 
   async getConfig(): Promise<PricingConfig> {
@@ -100,15 +110,23 @@ export class PricingService implements OnModuleInit {
     );
   }
 
-  private getCashoutGridRow(operator: MobileOperator) {
-    return this.prismaService.cashoutFeeGrid.upsert({
+  /** Like getSettings: a plain read, creating the default grid only if
+   * the row is missing. */
+  private async getCashoutGridRow(operator: MobileOperator) {
+    const row = await this.prismaService.cashoutFeeGrid.findUnique({
       where: { operator },
-      create: {
-        operator,
-        bands: DEFAULT_CASHOUT_GRIDS[operator] as unknown as Prisma.InputJsonValue,
-      },
-      update: {},
     });
+    return (
+      row ??
+      this.prismaService.cashoutFeeGrid.upsert({
+        where: { operator },
+        create: {
+          operator,
+          bands: DEFAULT_CASHOUT_GRIDS[operator] as unknown as Prisma.InputJsonValue,
+        },
+        update: {},
+      })
+    );
   }
 
   async updateCashoutGrid(
