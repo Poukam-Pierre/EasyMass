@@ -1,6 +1,6 @@
 import { theme } from "@easy-messe/libs/theme";
 import { DateRangeFilter, DEFAULT_PAGE_SIZE, dateRangeParams } from "@easy-messe/shared-ui";
-import { Box, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, Typography } from "@mui/material";
+import { Box, Tab, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, Tabs, Typography } from "@mui/material";
 import { Dayjs } from "dayjs";
 import { useRouter } from "next/router";
 import { ReactNode, useEffect, useState } from "react";
@@ -14,8 +14,11 @@ interface MassOrderRow {
     intension: string;
     createdAt: string;
     mass: { massId: string; startAt: string; massType: string };
-    orderByBeliever: { fullName: string; phone: string | null };
+    orderByBeliever: { fullName: string };
 }
+
+/** Upcoming = masses still to celebrate (default); past = already started. */
+type Period = 'upcoming' | 'past'
 
 export default function MassOrders() {
     const { formatMessage, formatDate } = useIntl()
@@ -26,13 +29,16 @@ export default function MassOrders() {
     const [dateFrom, setDateFrom] = useState<Dayjs | null>(null)
     const [dateTo, setDateTo] = useState<Dayjs | null>(null)
     const [isLoading, setIsLoading] = useState<boolean>(true)
+    const [period, setPeriod] = useState<Period>('upcoming')
 
     useEffect(() => {
         setIsLoading(true)
         api.get('/mass-order/active', {
             params: {
+                period,
                 page: page + 1,
                 limit: DEFAULT_PAGE_SIZE,
+                // Filters on the mass date, not on when the order was placed.
                 ...dateRangeParams(dateFrom, dateTo),
             }
         })
@@ -40,7 +46,7 @@ export default function MassOrders() {
             .catch((error) => toast.error(apiErrorMessage(error, formatMessage({ id: 'loadErrorGeneric' }))))
             .finally(() => setIsLoading(false));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, dateFrom, dateTo])
+    }, [period, page, dateFrom, dateTo])
 
     const handleClearFilters = () => {
         setPage(0)
@@ -62,6 +68,14 @@ export default function MassOrders() {
                     onClear={handleClearFilters}
                 />
             </Box>
+            <Tabs
+                value={period}
+                onChange={(_, value: Period) => { setPage(0); setPeriod(value) }}
+                indicatorColor="primary"
+            >
+                <Tab value="upcoming" label={formatMessage({ id: 'upcomingMassRequests' })} />
+                <Tab value="past" label={formatMessage({ id: 'pastMassRequests' })} />
+            </Tabs>
             {isLoading ? (
                 <Typography variant="body2">{formatMessage({ id: 'loading' })}</Typography>
             ) : (
@@ -94,7 +108,7 @@ export default function MassOrders() {
                     {orders.length === 0 && (
                         <TableRow>
                             <TableCell colSpan={5} sx={{ color: 'var(--body)' }}>
-                                {formatMessage({ id: 'noProcessMass' })}
+                                {formatMessage({ id: period === 'past' ? 'noPastMassRequest' : 'noProcessMass' })}
                             </TableCell>
                         </TableRow>
                     )}
