@@ -124,6 +124,8 @@ export class ParishService {
       where: {
         parishId,
       },
+      // The login email lives on the linked User; shown read-only to admins.
+      include: { user: { select: { email: true, emailVerifiedAt: true } } },
     });
   }
 

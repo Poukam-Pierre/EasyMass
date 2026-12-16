@@ -280,8 +280,8 @@ export const website = {
     "Les prêtres sont créés depuis l'espace paroisse. Vous pouvez modifier ou supprimer une fiche ici.",
   parishBlocked: 'Paroisse bloquée',
   parishUnblocked: 'Paroisse débloquée',
-  parishBlockedTooltip: 'Cette paroisse est bloquée. Cliquez pour débloquer.',
-  parishActiveTooltip: 'Cette paroisse est active. Cliquez pour bloquer.',
+  parishBlockedTooltip: 'Cette paroisse est bloquée.',
+  parishActiveTooltip: 'Cette paroisse est active.',
   payoutBlockToggleTooltip:
     'Bloquer ou débloquer les paiements de cette paroisse.',
   parishCreatedSuccess: "Paroisse créée. Un e-mail lui a été envoyé pour activer son compte.",

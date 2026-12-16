@@ -65,6 +65,9 @@ export const website = {
   requestList: 'Request List',
   souscribe: 'Pay Out',
   massRequest: 'Mass Requests',
+  upcomingMassRequests: 'Upcoming',
+  pastMassRequests: 'Past',
+  noPastMassRequest: 'No past mass request.',
   billing: 'Total billing',
   applicant: 'Requester',
   amount: 'Amount',
@@ -229,7 +232,36 @@ export const website = {
   role: 'Role',
   authNumber: 'License number',
   createAdministrator: 'Create administrator',
-  cannotDeleteSelf: 'You cannot delete your own account.',
+  // Sleep mode: records are never deleted, they are put to sleep.
+  sleepingLabel: 'Asleep',
+  putToSleep: 'Put to sleep',
+  wakeUp: 'Wake up',
+  putToSleepDone: 'Put to sleep. Nothing was deleted.',
+  wokenUpDone: 'Woken up.',
+  parishSleepConfirm:
+    'Put {name} to sleep? Believers will no longer see it and it will not be able to withdraw money. Nothing is deleted and you can wake it up at any time.',
+  parishSleepBalanceWarning:
+    'Its balance of {balance} will stay blocked until it is woken up.',
+  parishSleepPaidMassesWarning:
+    '{count, plural, one {# mass already paid for by believers still has to be celebrated.} other {# masses already paid for by believers still have to be celebrated.}}',
+  parishWakeConfirm:
+    'Wake {name} up? Believers will see it again and it will be able to withdraw money.',
+  priestSleepConfirm:
+    'Put {name} to sleep? They will no longer be available or assignable to a mass. Nothing is deleted.',
+  priestSleepMassesWarning:
+    '{count, plural, one {They are still assigned to # mass to come.} other {They are still assigned to # masses to come.}}',
+  priestWakeConfirm:
+    'Wake {name} up? Mark them as available again when they are ready.',
+  adminSleepConfirm:
+    'Put {name} to sleep? They will no longer be able to log in. Nothing is deleted.',
+  adminWakeConfirm: 'Wake {name} up? They will be able to log in again.',
+  cannotSleepSelf: 'You cannot put your own account to sleep.',
+  lastAwakeAdmin: 'At least one administrator must stay awake.',
+  priestSleeping: 'This priest is asleep. Wake them up first.',
+  accountSleeping:
+    'This account is asleep. Ask an administrator to wake it up.',
+  parishNotTakingOrders:
+    'This parish is no longer taking orders. Remove its masses from your cart.',
   you: 'You',
   saved: 'Saved successfully.',
   cityInUse: "{city} can't be deleted: a parish uses it.",
@@ -251,8 +283,8 @@ export const website = {
     'Priests are created from the parish workspace. You can edit or remove a record here.',
   parishBlocked: 'Parish blocked',
   parishUnblocked: 'Parish unblocked',
-  parishBlockedTooltip: 'This parish is blocked. Click to unblock.',
-  parishActiveTooltip: 'This parish is active. Click to block.',
+  parishBlockedTooltip: 'This parish is blocked.',
+  parishActiveTooltip: 'This parish is active.',
   payoutBlockToggleTooltip: "Block or unblock this parish's payouts.",
   parishCreatedSuccess:
     'Parish created. An email was sent so they can set up their account.',
