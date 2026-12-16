@@ -235,12 +235,6 @@ model PlatformSettings {
   @@map("platform_settings")
 }
 
-/// An active refresh token for a User's session.
-/// One-time emailed link that lets the owner choose their own password:
-/// SETUP for a newly created account (also verifies its email), RESET for a
-/// forgotten password. Only the SHA-256 of the token is stored — the raw
-/// token exists only in the email, so a database leak can't be replayed as
-/// working links.
 /// The checkout pricing rules of the "EasyMess pricing & simulation spec"
 /// (section 4). Exactly one row, id 1; PricingService reads it and the
 /// pure pricing engine (src/pricing/pricing-engine.ts) applies it.
@@ -263,6 +257,11 @@ model PricingSettings {
   @@map("pricing_settings")
 }
 
+/// One-time emailed link that lets the owner choose their own password:
+/// SETUP for a newly created account (also verifies its email), RESET for a
+/// forgotten password. Only the SHA-256 of the token is stored — the raw
+/// token exists only in the email, so a database leak can't be replayed as
+/// working links.
 model AccountSetupToken {
   id        String              @id @default(cuid())
   tokenHash String              @unique
@@ -281,6 +280,7 @@ enum AccountTokenPurpose {
   RESET @map("reset")
 }
 
+/// An active refresh token for a User's session.
 model RefreshToken {
   id           String   @id
   refreshToken String   @unique
