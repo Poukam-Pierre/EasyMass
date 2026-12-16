@@ -122,6 +122,11 @@ export default function LetOfferMass({ handleIndexTab }: LetOfferMassProps) {
         })
     }, [])
 
+    // Each city once, alphabetically: parishData has one entry per parish,
+    // so a city with several parishes would otherwise repeat.
+    const cityOptions = Array.from(
+        new Set(parishData.map((parish) => parish.city).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b))
     const selectedCityParishes = parishData.filter((parish) => parish.city === selectedCity)
     const selectedParishData = parishData.find((parish) => parish.name === selectedParish && parish.city === selectedCity)
 
@@ -407,7 +412,7 @@ export default function LetOfferMass({ handleIndexTab }: LetOfferMassProps) {
                     <Autocomplete
                         id='city'
                         disablePortal
-                        options={parishData?.map((parish) => parish.city) as string[]}
+                        options={cityOptions}
                         renderInput={(params) =>
                             <TextField
                                 {...params}
