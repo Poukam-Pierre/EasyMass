@@ -149,12 +149,46 @@ export class ParishService {
     });
   }
 
-  async remove(parishId: string, requestUser: { id: string; role: UserRole }) {
-    await this.assertCanManage(parishId, requestUser);
-    return this.prismaService.parish.delete({
-      where: {
-        parishId,
-      },
+  /**
+   * What putting this parish to sleep would leave behind, shown in the
+   * admin's confirmation: money it could no longer withdraw, and masses
+   * believers already paid for that still have to be celebrated.
+   */
+  async getSleepCheck(parishId: string) {
+    const parish = await this.prismaService.parish.findUnique({
+      where: { parishId },
+      select: { parishId: true },
+    });
+    if (!parish) throw new NotFoundException('Parish not found.');
+
+    const [lastRow, paidUpcomingMasses] = await Promise.all([
+      this.prismaService.transaction.findFirst({
+        where: { ownerId: parishId, ownerType: 'PARISH' },
+        orderBy: { createdAt: 'desc' },
+        select: { balanceAfter: true },
+      }),
+      this.prismaService.mass.count({
+        where: {
+          parishId,
+          status: { not: 'COMPLETED' },
+          massOrder: { some: { payments: { some: { status: 'COMPLETED' } } } },
+        },
+      }),
+    ]);
+
+    return { balance: lastRow?.balanceAfter ?? 0, paidUpcomingMasses };
+  }
+
+  /**
+   * Sleep mode replaces deletion: a parish has masses, orders and money
+   * history that must stay. Asleep = hidden from believers (isBlocked) AND
+   * unable to withdraw (payoutBlocked). Waking turns both back on. The
+   * parish can still log in and read its history.
+   */
+  async setSleeping(parishId: string, sleeping: boolean) {
+    return this.prismaService.parish.update({
+      where: { parishId },
+      data: { isBlocked: sleeping, payoutBlocked: sleeping },
     });
   }
 
@@ -329,7 +363,9 @@ export class ParishService {
       this.prismaService.massOrder.count({
         where: { mass: { parishId, status: 'COMPLETED' } },
       }),
-      this.prismaService.priest.findMany({ where: { homeParishId: parishId } }),
+      this.prismaService.priest.findMany({
+        where: { homeParishId: parishId, sleepingAt: null },
+      }),
     ]);
 
     return {

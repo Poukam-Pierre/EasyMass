@@ -1,7 +1,8 @@
 import searchIcon from '@iconify-icons/fluent/search-24-regular';
 import mailIcon from '@iconify-icons/ph/envelope-simple-light';
 import keyIcon from '@iconify-icons/ph/key-light';
-import trashIcon from '@iconify-icons/ph/trash-light';
+import moonIcon from '@iconify-icons/ph/moon-light';
+import sunIcon from '@iconify-icons/ph/sun-light';
 import { Icon } from "@iconify/react";
 import { extractApiErrorKey } from "@easy-messe/libs/utils";
 import {
@@ -32,8 +33,11 @@ interface ParishRow {
 const RESEND_SETUP_ERROR_KEYS = new Set(['accountAlreadyActive']);
 const PASSWORD_RESET_ERROR_KEYS = new Set(['accountPendingSetup']);
 
+/** Sleep mode = hidden from believers AND unable to withdraw. */
+const isAsleep = (parish: ParishRow) => parish.isBlocked && parish.payoutBlocked;
+
 export default function Parishes() {
-    const { formatMessage, formatDate } = useIntl()
+    const { formatMessage, formatDate, formatNumber } = useIntl()
     const { push } = useRouter()
     const [parishes, setParishes] = useState<ParishRow[]>([])
     const [search, setSearch] = useState<string>('')
@@ -41,7 +45,7 @@ export default function Parishes() {
     const [isLoading, setIsLoading] = useState<boolean>(true)
     const [pendingBlockId, setPendingBlockId] = useState<string | null>(null)
     const [pendingPayoutId, setPendingPayoutId] = useState<string | null>(null)
-    const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
+    const [pendingSleepId, setPendingSleepId] = useState<string | null>(null)
     const [pendingResendId, setPendingResendId] = useState<string | null>(null)
     const [pendingResetId, setPendingResetId] = useState<string | null>(null)
 
@@ -118,18 +122,38 @@ export default function Parishes() {
         }
     }
 
-    const handleDelete = async (parish: ParishRow, event: React.MouseEvent) => {
+    // Parishes are never deleted (their masses, orders and money history
+    // must stay): they are put to sleep, i.e. both switches turned off.
+    const handleToggleSleep = async (parish: ParishRow, event: React.MouseEvent) => {
         event.stopPropagation();
-        if (!window.confirm(formatMessage({ id: 'deleteParishMsg' }))) return;
-        setPendingDeleteId(parish.parishId)
+        const sleeping = !isAsleep(parish)
+        setPendingSleepId(parish.parishId)
         try {
-            await api.delete(`/parishes/${parish.parishId}`);
-            toast.success(formatMessage({ id: 'saved' }));
+            let message = formatMessage({ id: 'parishWakeConfirm' }, { name: parish.name })
+            if (sleeping) {
+                const { data: check } = await api.get<{ balance: number; paidUpcomingMasses: number }>(
+                    `/parishes/${parish.parishId}/sleep-check`
+                );
+                message = [
+                    formatMessage({ id: 'parishSleepConfirm' }, { name: parish.name }),
+                    check.balance > 0 && formatMessage(
+                        { id: 'parishSleepBalanceWarning' },
+                        { balance: formatNumber(check.balance, { style: 'currency', currency: 'xaf' }) }
+                    ),
+                    check.paidUpcomingMasses > 0 && formatMessage(
+                        { id: 'parishSleepPaidMassesWarning' },
+                        { count: check.paidUpcomingMasses }
+                    ),
+                ].filter(Boolean).join('\n\n')
+            }
+            if (!window.confirm(message)) return;
+            await api.patch(`/parishes/${parish.parishId}/sleep`, { sleeping });
+            toast.success(formatMessage({ id: sleeping ? 'putToSleepDone' : 'wokenUpDone' }));
             loadParishes();
         } catch (error) {
             toast.error(apiErrorMessage(error, formatMessage({ id: 'genericErrorMsg' })));
         } finally {
-            setPendingDeleteId(null)
+            setPendingSleepId(null)
         }
     }
 
@@ -175,6 +199,9 @@ export default function Parishes() {
                                 {!parish.user.emailVerifiedAt && (
                                     <Chip label={formatMessage({ id: 'pendingSetup' })} size="small" color="warning" variant="outlined" sx={{ marginLeft: 1 }} />
                                 )}
+                                {isAsleep(parish) && (
+                                    <Chip label={formatMessage({ id: 'sleepingLabel' })} size="small" sx={{ marginLeft: 1 }} />
+                                )}
                             </TableCell>
                             <TableCell>{parish.city?.city_name ?? '-'}</TableCell>
                             <TableCell>{parish.managerName}</TableCell>
@@ -214,9 +241,11 @@ export default function Parishes() {
                                         </IconButton>
                                     </Tooltip>
                                 )}
-                                <IconButton size="small" onClick={(e) => handleDelete(parish, e)} disabled={pendingDeleteId === parish.parishId}>
-                                    <Icon icon={trashIcon} fontSize={18} color="var(--error)" />
-                                </IconButton>
+                                <Tooltip title={formatMessage({ id: isAsleep(parish) ? 'wakeUp' : 'putToSleep' })}>
+                                    <IconButton size="small" onClick={(e) => handleToggleSleep(parish, e)} disabled={pendingSleepId === parish.parishId}>
+                                        <Icon icon={isAsleep(parish) ? sunIcon : moonIcon} fontSize={18} color={isAsleep(parish) ? 'var(--warning)' : 'var(--primary)'} />
+                                    </IconButton>
+                                </Tooltip>
                             </TableCell>
                         </TableRow>
                     ))}

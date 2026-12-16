@@ -1,4 +1,9 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveParishForUser } from '../common/user.utils';
@@ -25,7 +30,12 @@ export class PriestService {
 
   async findAllForParish(homeParishId: string, filters?: PriestFilters) {
     return this.prismaService.priest.findMany({
-      where: { homeParishId, available: filters?.available },
+      where: {
+        homeParishId,
+        available: filters?.available,
+        // A sleeping priest is never offered as available.
+        sleepingAt: filters?.available ? null : undefined,
+      },
     });
   }
 
@@ -61,20 +71,50 @@ export class PriestService {
     if (!priest) throw new NotFoundException('Priest not found');
     await this.assertOwnsPriest(priest, requestUser);
 
+    if (priest.sleepingAt && updatePriestDto.available === true) {
+      throw new ConflictException('priestSleeping', {
+        cause: new Error(),
+        description: 'Wake this priest up before making them available.',
+      });
+    }
+
     return this.prismaService.priest.update({
       where: { priestId },
       data: updatePriestDto,
     });
   }
 
-  async remove(priestId: string, requestUser: { id: string; role: UserRole }) {
-    const priest = await this.prismaService.priest.findUnique({
-      where: { priestId },
+  /** Masses still to come that this priest is assigned to — shown before
+   * putting them to sleep, since sleeping doesn't unassign them. */
+  async getSleepCheck(
+    priestId: string,
+    requestUser: { id: string; role: UserRole }
+  ) {
+    const priest = await this.findOne(priestId, requestUser);
+    const upcomingMasses = await this.prismaService.mass.count({
+      where: { priestId: priest.priestId, status: { not: 'COMPLETED' } },
     });
-    if (!priest) throw new NotFoundException('Priest not found');
-    await this.assertOwnsPriest(priest, requestUser);
+    return { upcomingMasses };
+  }
 
-    return this.prismaService.priest.delete({ where: { priestId } });
+  /**
+   * Sleep mode replaces deletion: masses keep pointing at the priest, so
+   * the record must stay. Asleep = off the available roster and not
+   * assignable to new masses. Waking doesn't make them available again —
+   * the parish turns that back on when it's true.
+   */
+  async setSleeping(
+    priestId: string,
+    sleeping: boolean,
+    requestUser: { id: string; role: UserRole }
+  ) {
+    await this.findOne(priestId, requestUser);
+    return this.prismaService.priest.update({
+      where: { priestId },
+      data: sleeping
+        ? { sleepingAt: new Date(), available: false }
+        : { sleepingAt: null },
+    });
   }
 
   private async assertOwnsPriest(

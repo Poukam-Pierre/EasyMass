@@ -80,6 +80,8 @@ export default function PriestEditDialog({ isOpen, handleClose, priest, onSaved 
                         <Checkbox
                             checked={values.available}
                             onChange={(e) => setFieldValue('available', e.target.checked)}
+                            // A sleeping priest can't be available — wake them up first.
+                            disabled={!!priest?.sleepingAt}
                         />
                     }
                 />

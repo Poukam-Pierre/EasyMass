@@ -1,4 +1,5 @@
-import trashIcon from '@iconify-icons/ph/trash-light';
+import moonIcon from '@iconify-icons/ph/moon-light';
+import sunIcon from '@iconify-icons/ph/sun-light';
 import editIcon from '@iconify-icons/fluent/edit-28-regular';
 import { Icon } from "@iconify/react";
 import {
@@ -21,6 +22,7 @@ export interface PriestRow {
     phoneNumber: string;
     authNumber: string;
     available: boolean;
+    sleepingAt: string | null;
 }
 
 export default function Priests() {
@@ -29,7 +31,7 @@ export default function Priests() {
     const [editing, setEditing] = useState<PriestRow | null>(null)
     const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false)
     const [isLoading, setIsLoading] = useState<boolean>(true)
-    const [deletingId, setDeletingId] = useState<string | null>(null)
+    const [sleepingId, setSleepingId] = useState<string | null>(null)
 
     const loadPriests = () => {
         api.get('/priest')
@@ -40,17 +42,29 @@ export default function Priests() {
 
     useEffect(loadPriests, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-    const handleDelete = async (priest: PriestRow) => {
-        if (!window.confirm(formatMessage({ id: 'deleteMassMsgWarning' }))) return;
-        setDeletingId(priest.priestId)
+    // Priests are never deleted (masses keep pointing at them): they are
+    // put to sleep instead, which also takes them off the available roster.
+    const handleToggleSleep = async (priest: PriestRow) => {
+        const sleeping = !priest.sleepingAt
+        const name = `${priest.firstName} ${priest.secondName}`
+        setSleepingId(priest.priestId)
         try {
-            await api.delete(`/priest/${priest.priestId}`);
-            toast.success(formatMessage({ id: 'saved' }));
+            let message = formatMessage({ id: 'priestWakeConfirm' }, { name })
+            if (sleeping) {
+                const { data: check } = await api.get<{ upcomingMasses: number }>(`/priest/${priest.priestId}/sleep-check`);
+                message = [
+                    formatMessage({ id: 'priestSleepConfirm' }, { name }),
+                    check.upcomingMasses > 0 && formatMessage({ id: 'priestSleepMassesWarning' }, { count: check.upcomingMasses }),
+                ].filter(Boolean).join('\n\n')
+            }
+            if (!window.confirm(message)) return;
+            await api.patch(`/priest/${priest.priestId}/sleep`, { sleeping });
+            toast.success(formatMessage({ id: sleeping ? 'putToSleepDone' : 'wokenUpDone' }));
             loadPriests();
         } catch (error) {
             toast.error(apiErrorMessage(error, formatMessage({ id: 'genericErrorMsg' })));
         } finally {
-            setDeletingId(null)
+            setSleepingId(null)
         }
     }
 
@@ -90,6 +104,9 @@ export default function Priests() {
                             <TableCell>{priest.phoneNumber}</TableCell>
                             <TableCell>{priest.authNumber}</TableCell>
                             <TableCell>
+                                {priest.sleepingAt ? (
+                                    <Chip size="small" label={formatMessage({ id: 'sleepingLabel' })} variant="outlined" />
+                                ) : (
                                 <Tooltip title={formatMessage({ id: priest.available ? 'priestAvailable' : 'priestUnavailable' })}>
                                     <Chip
                                         size="small"
@@ -97,18 +114,17 @@ export default function Priests() {
                                         color={priest.available ? 'success' : 'default'}
                                     />
                                 </Tooltip>
+                                )}
                             </TableCell>
                             <TableCell align="right">
                                 <IconButton size="small" onClick={() => setEditing(priest)}>
                                     <Icon icon={editIcon} fontSize={18} />
                                 </IconButton>
-                                <IconButton
-                                    size="small"
-                                    onClick={() => handleDelete(priest)}
-                                    disabled={deletingId === priest.priestId}
-                                >
-                                    <Icon icon={trashIcon} fontSize={18} color="var(--error)" />
-                                </IconButton>
+                                <Tooltip title={formatMessage({ id: priest.sleepingAt ? 'wakeUp' : 'putToSleep' })}>
+                                    <IconButton size="small" onClick={() => handleToggleSleep(priest)} disabled={sleepingId === priest.priestId}>
+                                        <Icon icon={priest.sleepingAt ? sunIcon : moonIcon} fontSize={18} color={priest.sleepingAt ? 'var(--warning)' : 'var(--primary)'} />
+                                    </IconButton>
+                                </Tooltip>
                             </TableCell>
                         </TableRow>
                     ))}

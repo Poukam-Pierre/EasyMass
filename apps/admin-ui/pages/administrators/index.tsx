@@ -1,6 +1,8 @@
-import trashIcon from '@iconify-icons/ph/trash-light';
+import moonIcon from '@iconify-icons/ph/moon-light';
+import sunIcon from '@iconify-icons/ph/sun-light';
 import { Icon } from "@iconify/react";
-import { Box, Button, Chip, IconButton, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
+import { Box, Button, Chip, IconButton, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
+import { extractApiErrorKey } from "@easy-messe/libs/utils";
 import { theme } from "@easy-messe/libs/theme";
 import { ReactNode, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
@@ -15,8 +17,11 @@ interface AdministratorRow {
     name: string;
     phone: string;
     role: 'ADMIN' | 'ENGINEER';
+    sleepingAt: string | null;
     createdAt: string;
 }
+
+const SLEEP_ERROR_KEYS = new Set(['cannotSleepSelf', 'lastAwakeAdmin']);
 
 export default function Administrators() {
     const { formatMessage, formatDate } = useIntl()
@@ -24,7 +29,7 @@ export default function Administrators() {
     const [administrators, setAdministrators] = useState<AdministratorRow[]>([])
     const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false)
     const [isLoading, setIsLoading] = useState<boolean>(true)
-    const [deletingId, setDeletingId] = useState<string | null>(null)
+    const [sleepingId, setSleepingId] = useState<string | null>(null)
 
     const loadAdministrators = () => {
         api.get('/administrators')
@@ -35,21 +40,28 @@ export default function Administrators() {
 
     useEffect(loadAdministrators, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-    const handleDelete = async (administrator: AdministratorRow) => {
-        if (administrator.adminId === currentAdmin?.adminId) {
-            toast.error(formatMessage({ id: 'cannotDeleteSelf' }));
+    // Administrators are never deleted (parishes keep pointing at the admin
+    // who created them): they are put to sleep, which stops them logging in.
+    const handleToggleSleep = async (administrator: AdministratorRow) => {
+        const sleeping = !administrator.sleepingAt
+        if (sleeping && administrator.adminId === currentAdmin?.adminId) {
+            toast.error(formatMessage({ id: 'cannotSleepSelf' }));
             return;
         }
-        if (!window.confirm(formatMessage({ id: 'deleteMassMsgWarning' }))) return;
-        setDeletingId(administrator.adminId)
+        const confirmId = sleeping ? 'adminSleepConfirm' : 'adminWakeConfirm'
+        if (!window.confirm(formatMessage({ id: confirmId }, { name: administrator.name }))) return;
+        setSleepingId(administrator.adminId)
         try {
-            await api.delete(`/administrators/${administrator.adminId}`);
-            toast.success(formatMessage({ id: 'saved' }));
+            await api.patch(`/administrators/${administrator.adminId}/sleep`, { sleeping });
+            toast.success(formatMessage({ id: sleeping ? 'putToSleepDone' : 'wokenUpDone' }));
             loadAdministrators();
         } catch (error) {
-            toast.error(apiErrorMessage(error, formatMessage({ id: 'genericErrorMsg' })));
+            const key = extractApiErrorKey(error, SLEEP_ERROR_KEYS);
+            toast.error(key
+                ? formatMessage({ id: key })
+                : apiErrorMessage(error, formatMessage({ id: 'genericErrorMsg' })));
         } finally {
-            setDeletingId(null)
+            setSleepingId(null)
         }
     }
 
@@ -86,14 +98,21 @@ export default function Administrators() {
                                 {administrator.adminId === currentAdmin?.adminId && (
                                     <Chip size="small" label={formatMessage({ id: 'you' })} sx={{ marginLeft: 1 }} />
                                 )}
+                                {administrator.sleepingAt && (
+                                    <Chip size="small" label={formatMessage({ id: 'sleepingLabel' })} sx={{ marginLeft: 1 }} />
+                                )}
                             </TableCell>
                             <TableCell>{administrator.phone}</TableCell>
                             <TableCell>{administrator.role}</TableCell>
                             <TableCell>{formatDate(administrator.createdAt)}</TableCell>
                             <TableCell align="right">
-                                <IconButton size="small" onClick={() => handleDelete(administrator)} disabled={deletingId === administrator.adminId}>
-                                    <Icon icon={trashIcon} fontSize={18} color="var(--error)" />
-                                </IconButton>
+                                {administrator.adminId !== currentAdmin?.adminId && (
+                                    <Tooltip title={formatMessage({ id: administrator.sleepingAt ? 'wakeUp' : 'putToSleep' })}>
+                                        <IconButton size="small" onClick={() => handleToggleSleep(administrator)} disabled={sleepingId === administrator.adminId}>
+                                            <Icon icon={administrator.sleepingAt ? sunIcon : moonIcon} fontSize={18} color={administrator.sleepingAt ? 'var(--warning)' : 'var(--primary)'} />
+                                        </IconButton>
+                                    </Tooltip>
+                                )}
                             </TableCell>
                         </TableRow>
                     ))}

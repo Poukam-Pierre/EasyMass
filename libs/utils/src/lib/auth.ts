@@ -9,7 +9,7 @@ export const ACCOUNT_PASSWORD_PATTERN =
 
 /** Login refusals the backend reports as an i18n key rather than text —
  * shared by every app's login (pass to extractApiErrorKey). */
-export const LOGIN_ERROR_KEYS = new Set(['emailNotVerified', 'tooManyAttempts']);
+export const LOGIN_ERROR_KEYS = new Set(['emailNotVerified', 'tooManyAttempts', 'accountSleeping']);
 
 /** What every app's AuthContext.login resolves to — `messageId` is set
  * when the refusal is one of LOGIN_ERROR_KEYS, for the page to translate. */

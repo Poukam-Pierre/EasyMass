@@ -4,6 +4,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { MassStatus, MassType, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -171,6 +172,20 @@ export class MassService {
         'This mass can no longer be edited — ordering has closed.',
         { cause: new Error() }
       );
+    }
+
+    if (updateMassDto.priestId && updateMassDto.priestId !== mass.priestId) {
+      const priest = await this.prismaService.priest.findUnique({
+        where: { priestId: updateMassDto.priestId },
+        select: { sleepingAt: true },
+      });
+      if (!priest) throw new NotFoundException('Priest not found');
+      if (priest.sleepingAt) {
+        throw new ConflictException('priestSleeping', {
+          cause: new Error(),
+          description: 'A sleeping priest cannot be assigned to a mass.',
+        });
+      }
     }
 
     return this.prismaService.$transaction(async (tx) => {
