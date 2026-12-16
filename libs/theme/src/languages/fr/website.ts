@@ -256,6 +256,7 @@ export const website = {
   lastAwakeAdmin: 'Au moins un administrateur doit rester actif.',
   priestSleeping: 'Ce prêtre est en veille. Réveillez-le d\'abord.',
   accountSleeping: 'Ce compte est en veille. Demandez à un administrateur de le réveiller.',
+  cityInUse: "{city} ne peut pas être supprimée : une paroisse l'utilise.",
   parishNotTakingOrders: 'Cette paroisse ne prend plus de commandes. Retirez ses messes de votre panier.',
   you: 'Vous',
   saved: 'Enregistré avec succès.',

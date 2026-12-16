@@ -232,6 +232,7 @@ export const website = {
   cannotDeleteSelf: 'You cannot delete your own account.',
   you: 'You',
   saved: 'Saved successfully.',
+  cityInUse: "{city} can't be deleted: a parish uses it.",
   processing: 'Processing...',
   loading: 'Loading...',
   noDataYet: 'No data yet.',
