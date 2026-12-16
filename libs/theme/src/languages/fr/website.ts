@@ -284,7 +284,8 @@ export const website = {
   parishActiveTooltip: 'Cette paroisse est active.',
   payoutBlockToggleTooltip:
     'Bloquer ou débloquer les paiements de cette paroisse.',
-  parishCreatedSuccess: "Paroisse créée. Un e-mail lui a été envoyé pour activer son compte.",
+  parishCreatedSuccess:
+    'Paroisse créée. Un e-mail lui a été envoyé pour activer son compte.',
   parishNameWarningMsg: 'Le nom de la paroisse est obligatoire',
   parishCityWarningMsg: 'La ville est obligatoire',
   parishPhoneWarningMsg: 'Le numéro de téléphone est obligatoire',
@@ -297,29 +298,44 @@ export const website = {
   ledgerCorrectionNote: 'Motif de la correction',
   backToLogin: 'Retour à la connexion',
   accountSetupTitle: 'Activez votre compte !',
-  accountPasswordRule: 'Au moins 10 caractères, dont 1 majuscule, 1 minuscule, 1 chiffre et 1 symbole.',
-  suggestedPasswordHint: 'Nous avons généré un mot de passe robuste pour vous. Gardez-le (notez-le en lieu sûr) ou remplacez-le par le vôtre.',
+  accountPasswordRule:
+    'Au moins 10 caractères, dont 1 majuscule, 1 minuscule, 1 chiffre et 1 symbole.',
+  suggestedPasswordHint:
+    'Nous avons généré un mot de passe robuste pour vous. Gardez-le (notez-le en lieu sûr) ou remplacez-le par le vôtre.',
   setupLinkInvalidTitle: 'Lien indisponible',
-  tooManyAttempts: 'Trop de tentatives. Veuillez patienter une minute et réessayer.',
+  tooManyAttempts:
+    'Trop de tentatives. Veuillez patienter une minute et réessayer.',
   copy: 'Copier',
   copied: 'Copié !',
-  accountSetupSuccess: 'Votre compte est prêt. Vous pouvez maintenant vous connecter.',
-  setupLinkInvalid: "Ce lien est invalide ou a expiré. Demandez-en un nouveau à l'administrateur de la plateforme.",
-  emailNotVerified: "Votre compte n'est pas encore activé. Utilisez le lien envoyé par e-mail pour choisir votre mot de passe.",
-  setupEmailNotSent: "Paroisse créée, mais l'e-mail d'activation n'a pas pu être envoyé. Utilisez « Renvoyer l'e-mail d'activation » depuis la liste.",
+  accountSetupSuccess:
+    'Votre compte est prêt. Vous pouvez maintenant vous connecter.',
+  setupLinkInvalid:
+    "Ce lien est invalide ou a expiré. Demandez-en un nouveau à l'administrateur de la plateforme.",
+  emailNotVerified:
+    "Votre compte n'est pas encore activé. Utilisez le lien envoyé par e-mail pour choisir votre mot de passe.",
+  setupEmailNotSent:
+    "Paroisse créée, mais l'e-mail d'activation n'a pas pu être envoyé. Utilisez « Renvoyer l'e-mail d'activation » depuis la liste.",
   resendSetupEmail: "Renvoyer l'e-mail d'activation",
   setupEmailResent: "E-mail d'activation envoyé.",
   accountAlreadyActive: 'Ce compte a déjà été activé.',
   pendingSetup: 'Activation en attente',
-  resetRequestHint: "Entrez l'adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+  parishLoginEmailHelp: 'E-mail de connexion. Il ne peut pas être modifié ici.',
+  parishLoginEmailPendingHelp: "E-mail de connexion. Activation en attente : la paroisse n'a pas encore activé son compte.",
+  resetRequestHint:
+    "Entrez l'adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.",
   resetEmailSentTitle: 'Consultez votre boîte mail',
-  resetEmailSentMessage: 'Si cette adresse correspond à un compte, nous y avons envoyé un lien pour choisir un nouveau mot de passe. Le lien est valable 1 heure. Pensez à vérifier vos courriers indésirables.',
+  resetEmailSentMessage:
+    'Si cette adresse correspond à un compte, nous y avons envoyé un lien pour choisir un nouveau mot de passe. Le lien est valable 1 heure. Pensez à vérifier vos courriers indésirables.',
   resetPasswordTitle: 'Choisissez un nouveau mot de passe !',
-  passwordResetSuccess: 'Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.',
-  resetLinkInvalid: 'Ce lien est invalide ou a expiré. Demandez-en un nouveau depuis la page « Mot de passe oublié ? ».',
-  accountPendingSetup: "Ce compte n'est pas encore activé. Renvoyez plutôt son e-mail d'activation.",
+  passwordResetSuccess:
+    'Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.',
+  resetLinkInvalid:
+    'Ce lien est invalide ou a expiré. Demandez-en un nouveau depuis la page « Mot de passe oublié ? ».',
+  accountPendingSetup:
+    "Ce compte n'est pas encore activé. Renvoyez plutôt son e-mail d'activation.",
   sendPasswordReset: 'Envoyer un lien de réinitialisation du mot de passe',
-  sendPasswordResetConfirm: "Envoyer un lien de réinitialisation du mot de passe à {email} ? Le mot de passe actuel reste valable tant qu'un nouveau n'est pas choisi.",
+  sendPasswordResetConfirm:
+    "Envoyer un lien de réinitialisation du mot de passe à {email} ? Le mot de passe actuel reste valable tant qu'un nouveau n'est pas choisi.",
   passwordResetEmailSent: 'E-mail de réinitialisation envoyé.',
   linkCheckFailedTitle: 'Impossible de vérifier ce lien',
   retry: 'Réessayer',
@@ -368,7 +384,8 @@ export const website = {
     "Le retrait n'a pas été accepté par le prestataire de paiement. Veuillez réessayer.",
   withdrawalFailed:
     "Une erreur s'est produite lors du retrait. Veuillez réessayer.",
-  withdrawalPasswordHelp: 'Confirmez votre mot de passe pour effectuer ce retrait.',
+  withdrawalPasswordHelp:
+    'Confirmez votre mot de passe pour effectuer ce retrait.',
   addCurrencyFee: 'Ajouter une devise',
   currencyWarningMsg: 'La devise est obligatoire',
   baseCurrencyCannotBeRemoved:
@@ -431,13 +448,14 @@ export const website = {
     'Vous aurez {amount} en espèces. EasyMesse envoie {send} sur votre numéro {operator} et paie les {fee} de frais de retrait.',
   priceBands: 'Tranches de prix',
   priceBandsHelp:
-    "Une tranche de prix applique le même prix, dans une autre devise, à toute messe dont le prix en XAF se situe dans un intervalle donné — plus besoin de fixer un prix messe par messe. Une messe ayant son propre prix (défini sur la messe elle-même) utilise toujours celui-ci en priorité.",
+    'Une tranche de prix applique le même prix, dans une autre devise, à toute messe dont le prix en XAF se situe dans un intervalle donné — plus besoin de fixer un prix messe par messe. Une messe ayant son propre prix (défini sur la messe elle-même) utilise toujours celui-ci en priorité.',
   addPriceBand: 'Ajouter une tranche de prix',
   editPriceBand: 'Modifier la tranche de prix',
   minPrice: 'Prix minimum (XAF)',
   maxPrice: 'Prix maximum (XAF)',
   setMassPrice: 'Définir le prix',
-  ownPriceHint: 'Le prix propre à cette messe, s\'il est défini, prévaut toujours sur une tranche de prix.',
+  ownPriceHint:
+    "Le prix propre à cette messe, s'il est défini, prévaut toujours sur une tranche de prix.",
   transactionType: 'Type',
   allTypes: 'Tous les types',
   filterFrom: 'Du',
@@ -451,14 +469,21 @@ export const website = {
   threeMonths: '3 mois',
   sixMonths: '6 mois',
   oneYear: '1 an',
-  recurrenceCountHint: '{count, plural, one {# messe sera créée} other {# messes seront créées}}, la première à la date choisie.',
-  massesCreated: '{created, plural, one {# messe créée.} other {# messes créées.}}',
-  massesCreatedWithSkipped: '{created, plural, one {# messe créée} other {# messes créées}} ; {skipped, plural, one {# date avait déjà une messe} other {# dates avaient déjà une messe}}.',
-  allMassesAlreadyExist: 'Toutes ces dates ont déjà une messe. Rien n\'a été créé.',
+  recurrenceCountHint:
+    '{count, plural, one {# messe sera créée} other {# messes seront créées}}, la première à la date choisie.',
+  massesCreated:
+    '{created, plural, one {# messe créée.} other {# messes créées.}}',
+  massesCreatedWithSkipped:
+    '{created, plural, one {# messe créée} other {# messes créées}} ; {skipped, plural, one {# date avait déjà une messe} other {# dates avaient déjà une messe}}.',
+  allMassesAlreadyExist:
+    "Toutes ces dates ont déjà une messe. Rien n'a été créé.",
   passwordWarningMsg: 'Le mot de passe est obligatoire',
-  correctionPasswordHelp: 'Confirmez votre mot de passe pour appliquer cette correction.',
+  correctionPasswordHelp:
+    'Confirmez votre mot de passe pour appliquer cette correction.',
   cartSingleParishOnly: 'Votre panier contient déjà une messe de',
-  cartClearToSwitch: 'Videz votre panier si vous souhaitez commander auprès d\'une autre paroisse.',
-  notEnoughOpenMasses: "Cette paroisse n'a pas assez de messes ouvertes après cette date pour cette option. Choisissez une date plus proche ou une autre option.",
+  cartClearToSwitch:
+    "Videz votre panier si vous souhaitez commander auprès d'une autre paroisse.",
+  notEnoughOpenMasses:
+    "Cette paroisse n'a pas assez de messes ouvertes après cette date pour cette option. Choisissez une date plus proche ou une autre option.",
   massesAddedToCart: 'messes ajoutées à votre panier.',
 };

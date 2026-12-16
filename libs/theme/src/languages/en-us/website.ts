@@ -318,6 +318,8 @@ export const website = {
   setupEmailResent: 'Setup email sent.',
   accountAlreadyActive: 'This account has already been set up.',
   pendingSetup: 'Pending setup',
+  parishLoginEmailHelp: 'Login email. It cannot be changed here.',
+  parishLoginEmailPendingHelp: 'Login email. Pending setup: the parish has not activated its account yet.',
   resetRequestHint:
     'Enter the email address of your account. We will send you a link to choose a new password.',
   resetEmailSentTitle: 'Check your inbox',
@@ -468,7 +470,8 @@ export const website = {
   oneYear: '1 year',
   recurrenceCountHint:
     '{count, plural, one {# mass} other {# masses}} will be created, the first on the chosen date.',
-  massesCreated: '{created, plural, one {# mass created.} other {# masses created.}}',
+  massesCreated:
+    '{created, plural, one {# mass created.} other {# masses created.}}',
   massesCreatedWithSkipped:
     '{created, plural, one {# mass created} other {# masses created}}; {skipped, plural, one {# date already had a mass} other {# dates already had a mass}}.',
   allMassesAlreadyExist:
