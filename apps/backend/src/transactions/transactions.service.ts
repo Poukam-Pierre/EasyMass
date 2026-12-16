@@ -49,6 +49,7 @@ export class TransactionsService {
     amount: true,
     transactionType: true,
     balanceAfter: true,
+    externalPayoutId: true,
     payment: {
       select: {
         paymentMethod: true,
@@ -92,7 +93,57 @@ export class TransactionsService {
       this.getCurrentBalance(this.prismaService, parishId, 'PARISH'),
     ]);
 
-    return { data, total, page, limit, currentBalance };
+    const rows =
+      requestUser.role === UserRole.ADMIN
+        ? await this.withWithdrawalFees(data)
+        : data;
+
+    return { data: rows, total, page, limit, currentBalance };
+  }
+
+  /**
+   * Admin only: adds to each WITHDRAWAL row what the platform paid for
+   * that payout, from the platform's own ledger rows sharing its
+   * externalPayoutId: the mobile-money cash-out fee sent on top
+   * (CASHOUT_FEE) and NotchPay's transfer fee (PAYOUT_FEE). `sent` is
+   * what actually left NotchPay. Withdrawals made before cash-out fees
+   * were paid have no CASHOUT_FEE row and show a cash-out fee of 0.
+   */
+  private async withWithdrawalFees<
+    T extends { transactionType: string; amount: number; externalPayoutId: string | null }
+  >(rows: T[]) {
+    const payoutIds = rows
+      .filter((r) => r.transactionType === 'WITHDRAWAL' && r.externalPayoutId)
+      .map((r) => r.externalPayoutId as string);
+    if (payoutIds.length === 0) return rows;
+
+    const feeRows = await this.prismaService.transaction.findMany({
+      where: {
+        ownerType: 'ADMIN',
+        transactionType: { in: ['CASHOUT_FEE', 'PAYOUT_FEE'] },
+        externalPayoutId: { in: payoutIds },
+      },
+      select: { externalPayoutId: true, transactionType: true, amount: true },
+    });
+
+    return rows.map((row) => {
+      if (row.transactionType !== 'WITHDRAWAL' || !row.externalPayoutId) return row;
+      const feeOf = (type: string) =>
+        Math.abs(
+          feeRows
+            .filter((f) => f.externalPayoutId === row.externalPayoutId && f.transactionType === type)
+            .reduce((sum, f) => sum + f.amount, 0)
+        );
+      const cashoutFee = feeOf('CASHOUT_FEE');
+      return {
+        ...row,
+        withdrawalFees: {
+          sent: Math.abs(row.amount) + cashoutFee,
+          cashoutFee,
+          transferFee: feeOf('PAYOUT_FEE'),
+        },
+      };
+    });
   }
 
   async findOne(transactionId: string) {

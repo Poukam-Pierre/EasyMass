@@ -60,6 +60,16 @@ export interface UseformikProps {
 
 }
 
+/** A parish's own mass price for the parish list, from its open masses:
+ * one price when they all cost the same, else the lowest and highest.
+ * Null when it has no open mass. This is the parish's price, without the
+ * platform fee (the believer sees that at checkout). */
+function parishPriceRange(massData: Mass[]): { min: number; max: number } | null {
+    if (massData.length === 0) return null;
+    const prices = massData.map((mass) => mass.price);
+    return { min: Math.min(...prices), max: Math.max(...prices) };
+}
+
 /** Sorts a parish's open masses chronologically and returns the `count`
  * consecutive ones starting at `startMassId` — "consecutive" meaning
  * consecutive *available open slots* at that parish, not consecutive
@@ -80,7 +90,7 @@ interface LetOfferMassProps {
 }
 
 export default function LetOfferMass({ handleIndexTab }: LetOfferMassProps) {
-    const { formatMessage } = useIntl();
+    const { formatMessage, formatNumber } = useIntl();
     const [parishData, setParishData] = useState<ParishData[]>([])
     const [selectedCity, setSelectedCity] = useState<string>('')
     const [selectedParish, setSelectedParish] = useState<string>('')
@@ -122,6 +132,11 @@ export default function LetOfferMass({ handleIndexTab }: LetOfferMassProps) {
         })
     }, [])
 
+    // Each city once, alphabetically: parishData has one entry per parish,
+    // so a city with several parishes would otherwise repeat.
+    const cityOptions = Array.from(
+        new Set(parishData.map((parish) => parish.city).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b))
     const selectedCityParishes = parishData.filter((parish) => parish.city === selectedCity)
     const selectedParishData = parishData.find((parish) => parish.name === selectedParish && parish.city === selectedCity)
 
@@ -407,7 +422,7 @@ export default function LetOfferMass({ handleIndexTab }: LetOfferMassProps) {
                     <Autocomplete
                         id='city'
                         disablePortal
-                        options={parishData?.map((parish) => parish.city) as string[]}
+                        options={cityOptions}
                         renderInput={(params) =>
                             <TextField
                                 {...params}
@@ -435,6 +450,23 @@ export default function LetOfferMass({ handleIndexTab }: LetOfferMassProps) {
                         id='parish'
                         disablePortal
                         options={selectedCityParishes.map((parish) => parish.name)}
+                        renderOption={(props, parishName) => {
+                            // MUI passes `key` inside props; React wants it set directly.
+                            const { key: _key, ...optionProps } = props as typeof props & { key?: string };
+                            const parish = selectedCityParishes.find((p) => p.name === parishName);
+                            const range = parish ? parishPriceRange(parish.massData) : null;
+                            const xaf = (amount: number) => formatNumber(amount, { style: 'currency', currency: 'xaf', maximumFractionDigits: 0 });
+                            return (
+                                <Box component="li" {...optionProps} key={parishName} sx={{ display: 'flex', justifyContent: 'space-between', columnGap: 2 }}>
+                                    <span>{parishName}</span>
+                                    {range && (
+                                        <Typography component="span" variant="body2" sx={{ color: 'var(--body)', whiteSpace: 'nowrap' }}>
+                                            {range.min === range.max ? xaf(range.min) : `${xaf(range.min)} – ${xaf(range.max)}`}
+                                        </Typography>
+                                    )}
+                                </Box>
+                            );
+                        }}
                         renderInput={(params) => <TextField
                             {...params}
                             placeholder={formatMessage({ id: 'parishes' })}

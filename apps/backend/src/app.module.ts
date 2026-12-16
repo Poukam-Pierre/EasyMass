@@ -16,6 +16,7 @@ import { CityModule } from './city/city.module';
 import { MassPriceModule } from './mass-price/mass-price.module';
 import { MassPriceBandModule } from './mass-price-band/mass-price-band.module';
 import { PlatformSettingsModule } from './platform-settings/platform-settings.module';
+import { PricingModule } from './pricing/pricing.module';
 import { AdminDashboardModule } from './admin-dashboard/admin-dashboard.module';
 import { MassSchedulerModule } from './mass-scheduler/mass-scheduler.module';
 import { PaymentSchedulerModule } from './payment-scheduler/payment-scheduler.module';
@@ -44,6 +45,7 @@ import { AccountSetupModule } from './account-setup/account-setup.module';
     MassPriceModule,
     MassPriceBandModule,
     PlatformSettingsModule,
+    PricingModule,
     AdminDashboardModule,
     MassSchedulerModule,
     PaymentSchedulerModule,

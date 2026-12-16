@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
   Param,
   Patch,
@@ -17,6 +16,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreatePriestDto } from './dto/create-priest.dto';
 import { UpdatePriestDto } from './dto/update-priest.dto';
 import { PriestService } from './priest.service';
+import { SetSleepingDto } from '../common/dto/set-sleeping.dto';
 
 @Controller('priest')
 export class PriestController {
@@ -75,9 +75,20 @@ export class PriestController {
     return this.priestService.update(id, updatePriestDto, request.user);
   }
 
-  @Delete(':id')
+  // No DELETE: a priest is put to sleep instead (see PriestService.setSleeping).
+  @Get(':id/sleep-check')
   @Roles(UserRole.PARISH, UserRole.ADMIN)
-  remove(@Param('id') id: string, @Request() request: AuthenticatedRequest) {
-    return this.priestService.remove(id, request.user);
+  sleepCheck(@Param('id') id: string, @Request() request: AuthenticatedRequest) {
+    return this.priestService.getSleepCheck(id, request.user);
+  }
+
+  @Patch(':id/sleep')
+  @Roles(UserRole.PARISH, UserRole.ADMIN)
+  sleep(
+    @Param('id') id: string,
+    @Body() input: SetSleepingDto,
+    @Request() request: AuthenticatedRequest
+  ) {
+    return this.priestService.setSleeping(id, input.sleeping, request.user);
   }
 }

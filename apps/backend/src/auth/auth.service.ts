@@ -72,6 +72,17 @@ export class AuthService {
       });
     }
 
+    // Checked after the password, so only the account owner learns that
+    // the account is asleep. Sleeping parishes may still log in to read
+    // their history; sleeping admins may not.
+    if (flattened.role === UserRole.ADMIN && flattened.sleepingAt) {
+      throw new ForbiddenException('accountSleeping', {
+        cause: new Error(),
+        description:
+          'This account is asleep. Ask another administrator to wake it up.',
+      });
+    }
+
     // The password just proved this is the account owner, so a new login
     // always wins and silently replaces any still-active session instead
     // of locking the owner out until the stale session's 24h expiry —

@@ -126,6 +126,7 @@ enum TransactionType {
   /// What NotchPay charged the platform to send a parish payout — a
   /// platform cost (negative ADMIN row), never deducted from the parish.
   PAYOUT_FEE       @map("payout_fee")
+  CASHOUT_FEE      @map("cashout_fee") // Mobile-money cash-out fee the platform sends on top of a parish withdrawal, so the parish keeps the full amount after cashing out.
 }
 
 enum OwnerType {
@@ -183,4 +184,24 @@ model MassPriceBand {
   @@index([currency], map: "idx_mass_price_band_currency")
   @@index([setByUserId], map: "fk_MassPriceBand_User_idx")
   @@map("mass_price_band")
+}
+
+enum MobileOperator {
+  MTN    @map("mtn")
+  ORANGE @map("orange")
+}
+
+/// An operator's customer cash-out fee grid, used to work out how much to
+/// send on a parish withdrawal so the parish keeps the full amount after
+/// cashing out. `bands` is a list of {from, to, pct, fixed}, in XAF, in
+/// order and contiguous (see validateCashoutGrid in the pricing engine).
+model CashoutFeeGrid {
+  operator        MobileOperator @id
+  bands           Json
+  updatedAt       DateTime       @updatedAt
+  updatedByUserId String?
+  updatedByUser   User?          @relation(fields: [updatedByUserId], references: [userId], map: "fk_CashoutFeeGrid_User")
+
+  @@index([updatedByUserId], map: "fk_CashoutFeeGrid_User_idx")
+  @@map("cashout_fee_grid")
 }

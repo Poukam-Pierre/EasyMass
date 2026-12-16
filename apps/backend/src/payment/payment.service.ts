@@ -9,6 +9,8 @@ import {
 import { createId } from '@paralleldrive/cuid2';
 import {
   Currency,
+  Mass,
+  MobileOperator,
   PaymentAudiAction,
   PaymentMethod,
   PaymentStatus,
@@ -25,14 +27,21 @@ import { TransactionsService } from '../transactions/transactions.service';
 import { BelieverService } from '../believer/believer.service';
 import { MassService } from '../mass/mass.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { PlatformSettingsService } from '../platform-settings/platform-settings.service';
-import { MassPriceService } from '../mass-price/mass-price.service';
+import { PricingService } from '../pricing/pricing.service';
+import {
+  cashoutGrossUp,
+  intlQuote,
+  isIntlCurrency,
+  localQuote,
+  maxCashoutRequest,
+  roundMoney,
+} from '../pricing/pricing-engine';
 import { CurrencyConversionService } from '../currency-conversion/currency-conversion.service';
 import {
   resolveParishForUser,
   verifyCurrentPassword,
 } from '../common/user.utils';
-import { PLATFORM_OWNER_ID } from '../common/constants';
+import { BASE_CURRENCY, PLATFORM_OWNER_ID } from '../common/constants';
 import { notchPayHeaders } from './notchpay';
 import {
   toLocalCameroonNumber,
@@ -52,10 +61,12 @@ type InvoicePayments = Prisma.PaymentGetPayload<{
 
 /** One resolved line item in a checkout — massInfo carries the client's
  * legitimate input (which mass, its intension text); total is the
- * server-computed amount for that mass (base price + platform fee). */
+ * server-computed amount the buyer pays for that mass, and parishAmount
+ * the XAF the parish is owed for it. */
 interface CheckoutItem {
   massInfo: MassInfoDto;
   total: number;
+  parishAmount: number;
 }
 
 /** One mass's resolved pricing in a given currency — shared shape between
@@ -63,15 +74,28 @@ interface CheckoutItem {
  * (previewCheckout). */
 interface PricedMassItem {
   massId: string;
+  /** The parish price (local) or the fixed price (international), in the
+   * checkout currency. */
   basePrice: number;
+  /** The platform fee on top of basePrice; 0 for an international order,
+   * whose fixed price is all-in. */
   fee: number;
+  /** What the buyer pays, rounded to the currency's smallest unit. */
   total: number;
+  /** XAF the parish receives for this mass. */
+  parishAmount: number;
 }
 
 /** validatePhoneNumber's result (0 = MTN, 1 = Orange) → NotchPay channel. */
 const NOTCH_MOBILE_MONEY_CHANNELS: Record<number, string> = {
   0: 'cm.mtn',
   1: 'cm.orange',
+};
+
+/** validatePhoneNumber's result → whose cash-out fee grid applies. */
+const MOBILE_OPERATORS: Record<number, MobileOperator> = {
+  0: MobileOperator.MTN,
+  1: MobileOperator.ORANGE,
 };
 
 /** The NotchPay channel for a payout number — both the recipient and every
@@ -81,9 +105,12 @@ const NOTCH_MOBILE_MONEY_CHANNELS: Record<number, string> = {
 function mobileMoneyChannel(payoutNumber: string): {
   channel: string;
   localNumber: string;
+  operator: MobileOperator;
 } {
   const localNumber = toLocalCameroonNumber(payoutNumber);
-  const channel = NOTCH_MOBILE_MONEY_CHANNELS[validatePhoneNumber(localNumber)];
+  const network = validatePhoneNumber(localNumber);
+  const channel = NOTCH_MOBILE_MONEY_CHANNELS[network];
+  const operator = MOBILE_OPERATORS[network];
   if (!channel) {
     throw new BadRequestException('withdrawalRecipientFailed', {
       cause: new Error(),
@@ -91,7 +118,7 @@ function mobileMoneyChannel(payoutNumber: string): {
         'The payout number is not a Cameroon MTN or Orange mobile money number.',
     });
   }
-  return { channel, localNumber };
+  return { channel, localNumber, operator };
 }
 
 @Injectable()
@@ -104,8 +131,7 @@ export class PaymentService {
     private readonly believerService: BelieverService,
     private readonly massService: MassService,
     private readonly prismaService: PrismaService,
-    private readonly platformSettingsService: PlatformSettingsService,
-    private readonly massPriceService: MassPriceService,
+    private readonly pricingService: PricingService,
     private readonly currencyConversionService: CurrencyConversionService,
     private readonly paypalService: PaypalService,
     private readonly smsService: SmsService,
@@ -167,6 +193,22 @@ export class PaymentService {
   async handlePayment(handlePaymentDto: CreateTransactionDto): Promise<string> {
     const { believerInfo, massInfos, paymentInfo } = handlePaymentDto;
 
+    // Local orders (XAF) are paid by mobile money and international ones
+    // (EUR/USD) through PayPal; any other pairing would charge a price
+    // computed for the other order type.
+    const isLocal = paymentInfo.currency === BASE_CURRENCY;
+    const methodMatches =
+      paymentInfo.paymentMethod === PaymentMethod.MOBILE_MONEY
+        ? isLocal
+        : paymentInfo.paymentMethod === PaymentMethod.PAYPAL
+          ? isIntlCurrency(paymentInfo.currency)
+          : true;
+    if (!methodMatches) {
+      throw new BadRequestException(
+        `${paymentInfo.paymentMethod} cannot be used to pay in ${paymentInfo.currency}.`
+      );
+    }
+
     const { pricedItems, grandTotal } = await this.resolveCheckoutPricing(
       massInfos.map((m) => m.id),
       paymentInfo.currency
@@ -174,6 +216,7 @@ export class PaymentService {
     const items: CheckoutItem[] = massInfos.map((massInfo, index) => ({
       massInfo,
       total: pricedItems[index].total,
+      parishAmount: pricedItems[index].parishAmount,
     }));
 
     // Our own reference, generated up front — passed to NotchPay directly
@@ -200,12 +243,13 @@ export class PaymentService {
       });
 
       const ids: string[] = [];
-      for (const { massInfo, total } of items) {
+      for (const { massInfo, total, parishAmount } of items) {
         const massOrder = await tx.massOrder.create({
           data: {
             intension: massInfo.intension,
             price: total,
             currency: paymentInfo.currency,
+            parishAmount,
             anonymous: massInfo.anonymous ?? false,
             orderByBeliever: { connect: { believerId: believer.believerId } },
             mass: { connect: { massId: massInfo.id } },
@@ -303,12 +347,14 @@ export class PaymentService {
 
   /**
    * Shared by handlePayment (real checkout) and previewCheckout (read-only,
-   * no side effects) — validates the mass batch and resolves each mass's
-   * price + platform fee in the requested currency. Never trust a client-
-   * submitted price (see CreateTransactionDto): MassPrice/Mass.price is the
-   * only source of truth for what a mass costs, and PlatformSettings for
-   * that same currency is the only source of truth for the fee — both
-   * already in `currency`, so no FX conversion happens here.
+   * no side effects) — validates the mass batch and prices each mass with
+   * the pricing engine (src/pricing/pricing-engine.ts) and the settings in
+   * force. Never trust a client-submitted price (see CreateTransactionDto).
+   *
+   * - XAF is a local order: the parish price (Mass.price) plus the
+   *   platform fee; the parish receives its price.
+   * - EUR/USD is an international order: the fixed price, whatever the
+   *   parish, all-in; the parish receives the fixed intlParishAmount.
    */
   private async resolveCheckoutPricing(
     massIds: string[],
@@ -342,32 +388,47 @@ export class PaymentService {
       );
     }
 
-    const basePriceByMassId = await this.massPriceService.resolvePrices(
-      this.prismaService,
-      masses,
-      currency
-    );
-    const settings = await this.platformSettingsService.getForCurrency(
-      currency
-    );
-    if (!settings) {
-      throw new UnprocessableEntityException(
-        'platformFeeNotConfiguredForCurrency',
-        {
-          cause: new Error(),
-          description: `No platform fee configuration exists for ${currency}.`,
-        }
-      );
+    // A blocked (or sleeping) parish is hidden from believers, but its
+    // masses could still be sitting in a cart from before — refuse them
+    // here so nobody pays a parish that is no longer taking orders.
+    const parish =
+      masses.length > 0
+        ? await this.prismaService.parish.findUnique({
+            where: { parishId: masses[0].parishId },
+            select: { isBlocked: true },
+          })
+        : null;
+    if (masses.length > 0 && (!parish || parish.isBlocked)) {
+      throw new BadRequestException('parishNotTakingOrders', {
+        cause: new Error(),
+        description: 'This parish is no longer taking orders.',
+      });
     }
 
+    if (currency !== BASE_CURRENCY && !isIntlCurrency(currency)) {
+      throw new UnprocessableEntityException('priceNotAvailableInCurrency', {
+        cause: new Error(),
+        description: `Masses are sold in ${BASE_CURRENCY}, EUR or USD, not ${currency}.`,
+      });
+    }
+
+    const cfg = await this.pricingService.getConfig();
     const pricedItems: PricedMassItem[] = massIds.map((massId) => {
-      // resolvePrices resolves every mass passed to it or throws — this
-      // set is exactly the masses just looked up above.
-      const basePrice = basePriceByMassId.get(massId) as number;
-      const fee = this.platformSettingsService.computeFee(settings, basePrice);
-      return { massId, basePrice, fee, total: basePrice + fee };
+      if (isIntlCurrency(currency)) {
+        const { buyerPays, parishAmount } = intlQuote(currency, cfg);
+        const total = roundMoney(buyerPays, currency);
+        return { massId, basePrice: total, fee: 0, total, parishAmount };
+      }
+      // findManyByIds returned every id, checked above.
+      const { price } = massById.get(massId) as Mass;
+      const { buyerPays } = localQuote(price, cfg);
+      const total = roundMoney(buyerPays, currency);
+      return { massId, basePrice: price, fee: total - price, total, parishAmount: price };
     });
-    const grandTotal = pricedItems.reduce((sum, item) => sum + item.total, 0);
+    const grandTotal = roundMoney(
+      pricedItems.reduce((sum, item) => sum + item.total, 0),
+      currency
+    );
 
     return { pricedItems, grandTotal };
   }
@@ -817,12 +878,13 @@ export class PaymentService {
       );
 
       for (const payment of payments) {
-        // The parish's ledger share is always exactly the mass's own
-        // base-currency price — set by the parish, read fresh, never
-        // converted or re-derived through a currency-specific MassPrice
-        // override (that override only affects what the believer was
-        // actually charged, not what the parish is owed).
-        const parishShare = payment.massOrder.mass.price;
+        // The parish's ledger share is the XAF amount captured on the
+        // order at checkout (its own price for a local order, the fixed
+        // international amount otherwise), so a pricing change between
+        // checkout and confirmation never changes what it is owed. Orders
+        // placed before that was recorded fall back to the mass's price.
+        const parishShare =
+          payment.massOrder.parishAmount ?? payment.massOrder.mass.price;
 
         // The platform's fee is defined as a REMAINDER — whatever was
         // actually charged (payment.amount, in the currency the believer
@@ -974,6 +1036,66 @@ export class PaymentService {
     );
   }
 
+  /**
+   * What a withdrawal of `amount` XAF would send. The platform pays the
+   * parish's mobile-money cash-out fee: it sends `amount` plus the fee the
+   * parish's operator (MTN or Orange, from its payout number) charges to
+   * cash that out, so the parish keeps exactly `amount` in hand.
+   *
+   * Read-only, and reports rather than throws an amount outside the
+   * limits (`problem`), so the parish's Withdraw dialog can show them as
+   * it is typed. withdrawMoney refuses any `problem`.
+   */
+  async previewWithdrawal(requestUser: { id: string }, amount: number) {
+    const parish = await resolveParishForUser(this.prismaService, requestUser.id);
+    // Checked first: a blocked (or sleeping) parish can't withdraw at all,
+    // so it must hear that before any amount or payout-number problem.
+    if (parish.payoutBlocked) {
+      const cfg = await this.pricingService.getConfig();
+      return {
+        parish,
+        channel: null,
+        operator: null,
+        amount,
+        send: null,
+        cashoutFee: null,
+        minWithdrawal: cfg.minWithdrawal,
+        maxWithdrawal: null,
+        problem: 'withdrawalBlocked' as const,
+      };
+    }
+    if (!parish.payoutNumber) {
+      throw new BadRequestException('withdrawalNoPayoutNumber', {
+        cause: new Error(),
+        description:
+          'No payout number on file. Set one via PATCH /parishes/:id/payout-method first.',
+      });
+    }
+    const { channel, operator } = mobileMoneyChannel(parish.payoutNumber);
+    const [cfg, bands] = await Promise.all([
+      this.pricingService.getConfig(),
+      this.pricingService.getCashoutGrid(operator),
+    ]);
+    const grossUp = amount >= cfg.minWithdrawal ? cashoutGrossUp(amount, bands) : null;
+    const problem =
+      amount < cfg.minWithdrawal
+        ? ('withdrawalBelowMinimum' as const)
+        : !grossUp
+          ? ('withdrawalAboveMaximum' as const)
+          : null;
+    return {
+      parish,
+      channel,
+      operator,
+      amount,
+      send: grossUp?.send ?? null,
+      cashoutFee: grossUp?.fee ?? null,
+      minWithdrawal: cfg.minWithdrawal,
+      maxWithdrawal: maxCashoutRequest(bands),
+      problem,
+    };
+  }
+
   /** Parish-only — there's no priest balance to withdraw from in this MVP.
    * Uses the parish's persisted payoutNumber (set via
    * PATCH /parishes/:id/payout-method) rather than trusting a client-
@@ -985,25 +1107,28 @@ export class PaymentService {
   ) {
     await verifyCurrentPassword(this.prismaService, requestUser.id, password);
 
-    const parish = await resolveParishForUser(
-      this.prismaService,
-      requestUser.id
-    );
-
-    if (parish.payoutBlocked) {
+    const quote = await this.previewWithdrawal(requestUser, amount);
+    if (quote.problem === 'withdrawalBlocked') {
       throw new ForbiddenException('withdrawalBlocked', {
         cause: new Error(),
         description: 'Payouts are currently blocked for this parish.',
       });
     }
-
-    if (!parish.payoutNumber) {
-      throw new BadRequestException('withdrawalNoPayoutNumber', {
+    if (quote.problem) {
+      throw new BadRequestException(quote.problem, {
         cause: new Error(),
         description:
-          'No payout number on file. Set one via PATCH /parishes/:id/payout-method first.',
+          quote.problem === 'withdrawalBelowMinimum'
+            ? `The smallest withdrawal is ${quote.minWithdrawal} XAF.`
+            : `The largest withdrawal is ${quote.maxWithdrawal} XAF at once; make several.`,
       });
     }
+    const { parish } = quote;
+    // Set whenever there is no problem (see previewWithdrawal).
+    const channel = quote.channel as string;
+    const operator = quote.operator as MobileOperator;
+    const send = quote.send as number;
+    const cashoutFee = quote.cashoutFee as number;
 
     const currentBalance = await this.transactionsService.getCurrentBalance(
       this.prismaService,
@@ -1019,15 +1144,14 @@ export class PaymentService {
     }
 
     this.logger.log(
-      `Withdrawal requested: parish ${parish.parishId}, ${amount} XAF`
+      `Withdrawal requested: parish ${parish.parishId}, ${amount} XAF; sending ${send} XAF (${operator} cash-out fee ${cashoutFee} XAF paid by the platform)`
     );
 
-    // Resolved before any NotchPay call, so a number that isn't MTN/Orange
-    // is refused up front rather than after a recipient was created.
-    const { channel } = mobileMoneyChannel(parish.payoutNumber);
+    // previewWithdrawal checked the payout number is an MTN/Orange one
+    // before any NotchPay call, so none is made for a number we can't pay.
     const recipientId = await this.createOrRetreiveRecipient(
       parish.parishId,
-      parish.payoutNumber
+      parish.payoutNumber as string
     );
 
     const optionWithdrawMoney = {
@@ -1036,7 +1160,7 @@ export class PaymentService {
       body: JSON.stringify({
         recipient: recipientId,
         channel,
-        amount,
+        amount: send,
         currency: 'XAF',
         description: 'Cash out parish money',
       }),
@@ -1080,8 +1204,9 @@ export class PaymentService {
       );
 
       // The parish is debited exactly the amount it asked for (the one the
-      // balance check above validated); NotchPay's fee is a platform cost,
-      // recorded against the platform's own ledger in the same transaction.
+      // balance check above validated). The cash-out fee sent on top and
+      // NotchPay's own transfer fee are platform costs, recorded against
+      // the platform's ledger in the same transaction.
       try {
         // Serializable so a withdrawal racing with a concurrent payment/
         // refund for the same owner can't produce a lost update on the
@@ -1095,6 +1220,17 @@ export class PaymentService {
             externalPayoutId: payoutReference,
             createdByUser: { connect: { userId: requestUser.id } },
           });
+          if (cashoutFee > 0) {
+            await this.transactionsService.createWithBalance(tx, {
+              transactionType: 'CASHOUT_FEE',
+              ownerId: PLATFORM_OWNER_ID,
+              ownerType: 'ADMIN',
+              amount: -Math.abs(cashoutFee),
+              externalPayoutId: payoutReference,
+              note: `${operator} cash-out fee on ${send} XAF sent for a ${amount} XAF withdrawal`,
+              createdByUser: { connect: { userId: requestUser.id } },
+            });
+          }
           if (payoutFee > 0) {
             await this.transactionsService.createWithBalance(tx, {
               transactionType: 'PAYOUT_FEE',
@@ -1110,14 +1246,20 @@ export class PaymentService {
         // Money already left NotchPay at this point — make the gap
         // findable for manual reconciliation instead of a bare 500.
         this.logger.error(
-          `Payout ${payoutReference} of ${amount} XAF (fee ${payoutFee} XAF) for parish ${
+          `Payout ${payoutReference} of ${send} XAF (withdrawal ${amount} XAF, cash-out fee ${cashoutFee} XAF, transfer fee ${payoutFee} XAF) for parish ${
             parish.parishId
           } was SENT but NOT recorded in the ledger: ${error?.message ?? error}`
         );
         throw error;
       }
 
-      return { code: 201, message: 'Payment initiated successfully' };
+      return {
+        code: 201,
+        message: 'Payment initiated successfully',
+        amount,
+        sent: send,
+        cashoutFee,
+      };
     }
 
     // NotchPay's own reason (validation errors, balance, limits…) is the

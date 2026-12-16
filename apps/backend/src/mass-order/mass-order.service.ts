@@ -11,6 +11,7 @@ import { resolveParishForUser } from '../common/user.utils';
 import { maskAnonymousOrders } from './anonymous-believer.util';
 import { PaginatedResult, dateRangeFilter, toSkipTake } from '../common/pagination.utils';
 import { DateRangeQueryDto } from '../common/dto/date-range-query.dto';
+import { MassOrderListQueryDto } from './dto/mass-order-list-query.dto';
 
 @Injectable()
 export class MassOrderService {
@@ -26,18 +27,17 @@ export class MassOrderService {
   }
 
   /**
-   * Paginated, optionally createdAt-range-filtered — masses belonging to
-   * the authenticated parish whose start time hasn't passed yet, with
-   * their mass orders. Parish-only route (@Roles), so no other caller
-   * depends on this shape — safe to change in place, unlike
-   * findMassOrderByMass below. The date filter and the "hasn't started
-   * yet" cutoff both live in the MassOrder query itself now (via the
-   * `mass` relation) rather than pre-fetching every mass and filtering in
-   * JS, so this scales with the number of matching orders, not with the
-   * parish's total mass history.
+   * The parish's Mass Requests page: paid orders for its own masses, one
+   * page at a time.
+   * - upcoming (default): masses that haven't started yet, soonest first —
+   *   what the parish still has to celebrate.
+   * - past: masses already started, most recent first — for answering a
+   *   believer ("was my mass said?") and for records.
+   * `from`/`to` filter on the mass date, not on when the order was placed.
+   * Within one mass, orders stay oldest first, like the intentions list.
    */
   async findAllUnprocessMass(
-    query: DateRangeQueryDto,
+    query: MassOrderListQueryDto,
     requestUser: { id: string; role: UserRole }
   ): Promise<PaginatedResult<unknown> & { code: number; message: string }> {
     const parish = await resolveParishForUser(
@@ -45,12 +45,20 @@ export class MassOrderService {
       requestUser.id
     );
 
+    const isPast = query.period === 'past';
+    const now = new Date();
     const { skip, take, page, limit } = toSkipTake(query.page, query.limit);
     const range = dateRangeFilter(query.from, query.to);
     const where: Prisma.MassOrderWhereInput = {
-      mass: { parishId: parish.parishId, startAt: { gte: new Date() } },
+      mass: {
+        parishId: parish.parishId,
+        // AND, so the period cutoff and the chosen range both apply.
+        AND: [
+          { startAt: isPast ? { lt: now } : { gte: now } },
+          ...(range ? [{ startAt: range }] : []),
+        ],
+      },
       payments: { some: { status: 'COMPLETED' } },
-      ...(range ? { createdAt: range } : {}),
     };
 
     try {
@@ -58,7 +66,10 @@ export class MassOrderService {
         this.prismaService.massOrder.findMany({
           where,
           include: { mass: true, orderByBeliever: true },
-          orderBy: { createdAt: 'desc' },
+          orderBy: [
+            { mass: { startAt: isPast ? 'desc' : 'asc' } },
+            { createdAt: 'asc' },
+          ],
           skip,
           take,
         }),

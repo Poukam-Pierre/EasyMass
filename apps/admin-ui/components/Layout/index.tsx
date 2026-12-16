@@ -1,6 +1,5 @@
 import { BreadcrumbsNameMaps, Header, SideBar, SideBarSection } from '@easy-messe/shared-ui';
 import churchIcon from '@iconify-icons/ph/church';
-import gearIcon from '@iconify-icons/ph/gear';
 import userCircleIcon from '@iconify-icons/ph/user-circle';
 import usersThreeIcon from '@iconify-icons/ph/users-three';
 import dashboardIcon from '@iconify-icons/material-symbols/space-dashboard-outline';
@@ -98,11 +97,6 @@ export default function AppLayout({ children }: PropsWithChildren) {
                     icon: <Icon icon={usersThreeIcon} fontSize={24} />,
                     link: '/administrators'
                 },
-                {
-                    label: formatMessage({ id: 'settings' }),
-                    icon: <Icon icon={gearIcon} fontSize={24} />,
-                    link: '/settings'
-                },
             ]
         },
     ]
@@ -153,10 +147,6 @@ export default function AppLayout({ children }: PropsWithChildren) {
         {
             title: formatMessage({ id: 'administrators' }),
             links: { '/administrators': formatMessage({ id: 'administrators' }) }
-        },
-        {
-            title: formatMessage({ id: 'settings' }),
-            links: { '/settings': formatMessage({ id: 'settings' }) }
         },
         {
             title: formatMessage({ id: 'profile' }),

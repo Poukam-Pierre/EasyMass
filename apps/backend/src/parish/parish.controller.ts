@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
   Param,
   Patch,
@@ -17,6 +16,7 @@ import { resolveParishForUser } from '../common/user.utils';
 import { PrismaService } from '../prisma/prisma.service';
 import { ParishService } from './parish.service';
 import { SignUpParishDto } from './dto/signupParish.dto';
+import { SetSleepingDto } from '../common/dto/set-sleeping.dto';
 
 @Controller('parishes')
 export class ParishController {
@@ -69,10 +69,17 @@ export class ParishController {
     return this.parishService.update(id, updateParishDto, request.user);
   }
 
-  @Delete(':id')
-  @Roles(UserRole.PARISH, UserRole.ADMIN)
-  remove(@Param('id') id: string, @Request() request: AuthenticatedRequest) {
-    return this.parishService.remove(id, request.user);
+  // No DELETE: a parish is put to sleep instead (see ParishService.setSleeping).
+  @Get(':id/sleep-check')
+  @Roles(UserRole.ADMIN)
+  sleepCheck(@Param('id') id: string) {
+    return this.parishService.getSleepCheck(id);
+  }
+
+  @Patch(':id/sleep')
+  @Roles(UserRole.ADMIN)
+  sleep(@Param('id') id: string, @Body() input: SetSleepingDto) {
+    return this.parishService.setSleeping(id, input.sleeping);
   }
 
   @Post('/new')

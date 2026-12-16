@@ -6,6 +6,8 @@ import cancelIcon from '@iconify-icons/material-symbols/cancel'
 import { Icon } from "@iconify/react";
 import { useOfferMass } from "@easy-messe/libs/theme";
 import { useIntl } from "react-intl";
+import axios from "axios";
+import { useEffect, useState } from "react";
 interface OfferMassCartProps {
     massInfos: OfferMass[]
 }
@@ -13,6 +15,15 @@ interface OfferMassCartProps {
 export default function OfferMassCart({ massInfos }: OfferMassCartProps): JSX.Element {
     const { massRequestDispatch } = useOfferMass()
     const { formatMessage, formatNumber } = useIntl()
+    // Fixed international prices (GET /pricing/public): the same for every
+    // mass, whatever its XAF price, so fetched once for the whole cart.
+    const [intlPrices, setIntlPrices] = useState<{ EUR: number; USD: number } | null>(null)
+
+    useEffect(() => {
+        axios.get(`${process.env.NEXT_PUBLIC_API_URL}/pricing/public`)
+            .then(({ data }) => setIntlPrices(data.intlPrices))
+            .catch(() => undefined)
+    }, [])
 
 
     const staticData: string[] = ['city', 'parishes', 'dateTime', 'applicant']
@@ -145,6 +156,18 @@ export default function OfferMassCart({ massInfos }: OfferMassCartProps): JSX.El
                                 currency: 'xaf'
                             })}
                         </Typography>
+                        {intlPrices && (
+                            <Typography
+                                variant="caption"
+                                textAlign="center"
+                                sx={{ color: 'var(--body)' }}
+                            >
+                                {formatMessage({ id: 'fromAbroad' }, {
+                                    eur: formatNumber(intlPrices.EUR, { style: 'currency', currency: 'eur' }),
+                                    usd: formatNumber(intlPrices.USD, { style: 'currency', currency: 'usd' }),
+                                })}
+                            </Typography>
+                        )}
                     </Box>
                     <IconButton
                         disableFocusRipple
