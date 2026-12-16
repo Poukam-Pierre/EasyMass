@@ -337,7 +337,6 @@ export const website = {
   retry: 'Try again',
   totalParishIncome: 'Total parish income',
   platformFeeRevenue: 'Platform fee revenue',
-  payoutFeesPaid: 'Payout fees paid',
   totalWithdrawn: 'Total withdrawn',
   totalParishes: 'Total parishes',
   activeParishes: 'Active parishes',
@@ -430,6 +429,12 @@ export const website = {
   cashoutAddBand: 'Add band',
   invalidCashoutGrid:
     'This grid is not valid: check that the bands follow each other with no gap.',
+  withdrawalDetailsTitle: 'Withdrawal details',
+  withdrawalDetailsShow: 'Show withdrawal details',
+  withdrawalReceived: 'Parish received',
+  withdrawalSent: 'Sent to the parish number',
+  withdrawalCashoutFee: 'Cash-out fee (paid by EasyMesse)',
+  withdrawalPlatformCost: 'Total cost to EasyMesse',
   withdrawalBelowMinimum: 'This amount is below the smallest withdrawal.',
   withdrawalAboveMaximum:
     'This amount is above the largest withdrawal at once.',
