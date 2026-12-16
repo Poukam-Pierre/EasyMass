@@ -233,7 +233,30 @@ export const website = {
   role: 'Rôle',
   authNumber: "Numéro d'agrément",
   createAdministrator: 'Créer un administrateur',
-  cannotDeleteSelf: 'Vous ne pouvez pas supprimer votre propre compte.',
+  // Mode veille : rien n'est supprimé, les comptes sont mis en veille.
+  sleepingLabel: 'En veille',
+  putToSleep: 'Mettre en veille',
+  wakeUp: 'Réveiller',
+  putToSleepDone: 'Mis en veille. Rien n\'a été supprimé.',
+  wokenUpDone: 'Réveillé.',
+  parishSleepConfirm:
+    'Mettre {name} en veille ? Les fidèles ne la verront plus et elle ne pourra plus retirer d\'argent. Rien n\'est supprimé et vous pouvez la réveiller à tout moment.',
+  parishSleepBalanceWarning: 'Son solde de {balance} restera bloqué jusqu\'à son réveil.',
+  parishSleepPaidMassesWarning:
+    '{count, plural, one {# messe déjà payée par des fidèles doit encore être célébrée.} other {# messes déjà payées par des fidèles doivent encore être célébrées.}}',
+  parishWakeConfirm: 'Réveiller {name} ? Les fidèles la verront de nouveau et elle pourra retirer de l\'argent.',
+  priestSleepConfirm:
+    'Mettre {name} en veille ? Il ne sera plus disponible ni assignable à une messe. Rien n\'est supprimé.',
+  priestSleepMassesWarning:
+    '{count, plural, one {Il est encore assigné à # messe à venir.} other {Il est encore assigné à # messes à venir.}}',
+  priestWakeConfirm: 'Réveiller {name} ? Marquez-le de nouveau disponible quand il sera prêt.',
+  adminSleepConfirm: 'Mettre {name} en veille ? Il ne pourra plus se connecter. Rien n\'est supprimé.',
+  adminWakeConfirm: 'Réveiller {name} ? Il pourra de nouveau se connecter.',
+  cannotSleepSelf: 'Vous ne pouvez pas mettre votre propre compte en veille.',
+  lastAwakeAdmin: 'Au moins un administrateur doit rester actif.',
+  priestSleeping: 'Ce prêtre est en veille. Réveillez-le d\'abord.',
+  accountSleeping: 'Ce compte est en veille. Demandez à un administrateur de le réveiller.',
+  parishNotTakingOrders: 'Cette paroisse ne prend plus de commandes. Retirez ses messes de votre panier.',
   you: 'Vous',
   saved: 'Enregistré avec succès.',
   loading: 'Chargement...',

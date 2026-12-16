@@ -139,6 +139,7 @@ model Priest {
   authNumber    String       @unique
   authCardImage String?
   available     Boolean      @default(false)
+  sleepingAt    DateTime? // Sleep mode: set when the priest is retired from the roster instead of being deleted (masses keep pointing at them). A sleeping priest is never available and can't be assigned to a mass. Null = awake.
   createdAt     DateTime     @default(now())
   createdMethod CreateMethod @default(PARISH)
   updatedAt     DateTime     @updatedAt
@@ -189,15 +190,16 @@ model Parish {
 /// admin's internal staff role (e.g. engineer vs admin), distinct from the
 /// account-type discriminator on User.role.
 model Administrator {
-  adminId   String   @id @default(cuid())
-  name      String
-  phone     String
-  role      Role
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  userId    String   @unique
-  user      User     @relation(fields: [userId], references: [userId], map: "fk_Administrator_User")
-  parish    Parish[]
+  adminId    String    @id @default(cuid())
+  name       String
+  phone      String
+  role       Role
+  sleepingAt DateTime? // Sleep mode: set instead of deleting the account (parishes it created keep pointing at it). A sleeping admin can't log in or refresh a session. Null = awake.
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  userId     String    @unique
+  user       User      @relation(fields: [userId], references: [userId], map: "fk_Administrator_User")
+  parish     Parish[]
 
   @@map("administrator")
 }
